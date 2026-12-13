@@ -1,57 +1,92 @@
 import { db, doc, collection, onSnapshot, setDoc, updateDoc, deleteDoc } from "./firebase.js";
-import { esc, cover, avatar, stars, avg, monthLabel, icon } from "./util.js";
+import { esc, cover, avatar, stars, avg, readLabel, normalizeMonth, icon } from "./util.js";
 import { fileToCover } from "./cover.js";
 
 export function buch(el, ctx, id) {
-  let book = null, ratings = {}, filled = false;
-  el.innerHTML = `<p style="margin-top:1rem"><a href="#/bibliothek">← Bibliothek</a></p><div id="head"></div>
+  let book = null, ratings = {}, newCover = "";
+  el.innerHTML = `<p style="margin-top:1rem"><a href="#/bibliothek">← Bibliothek</a></p>
+    <div id="head"></div>
+    <form class="card" id="edit" hidden>
+      <h3>Buch bearbeiten</h3>
+      <label>Titel<input name="title" required></label>
+      <label>Autor:in<input name="author"></label>
+      <label>Gelesen im (z. B. Oktober 2025)<input name="month"></label>
+      <label>Cover ändern<input type="file" accept="image/*" name="file"></label>
+      <div class="row wrap"><button>Speichern</button><button type="button" class="ghost" data-x>Abbrechen</button></div>
+      <p><button type="button" class="link" id="delBook">${icon("trash")} Buch löschen</button></p>
+      <p class="msg" role="status"></p>
+    </form>
     <h2>Bewertungen</h2><div id="ratings"></div>
-    <h2>Deine Bewertung</h2>
-    <form class="card" id="mine">
+    <form class="card" id="rate" hidden>
+      <h3>Deine Bewertung</h3>
       <div class="row"><span class="stars xl" id="pv"></span><b id="val"></b></div>
       <label>Sterne (halbe Sterne sind möglich)<input type="range" name="stars" min="0.5" max="5" step="0.5" value="3"></label>
       <label>Review (optional)<textarea name="text" rows="4"></textarea></label>
-      <div class="row wrap"><button>Bewertung speichern</button><button type="button" class="link" id="delRating" hidden>Meine Bewertung löschen</button></div><p class="msg" role="status"></p>
-    </form>
-    <details class="more"><summary>Buch bearbeiten</summary>
-      <label>Gelesen im Monat<input type="month" id="month"></label>
-      <label>Cover ändern<input type="file" accept="image/*" id="file"></label>
-      <p><button type="button" class="ghost" id="delBook">${icon("trash")} Buch löschen</button></p></details>`;
-  const $head = el.querySelector("#head"), $r = el.querySelector("#ratings"), f = el.querySelector("#mine"), val = el.querySelector("#val");
+      <div class="row wrap"><button>Speichern</button><button type="button" class="ghost" data-x>Abbrechen</button></div>
+      <p class="msg" role="status"></p>
+    </form>`;
+  const $head = el.querySelector("#head"), $r = el.querySelector("#ratings"), $edit = el.querySelector("#edit"), $rate = el.querySelector("#rate");
+  const val = el.querySelector("#val"), pv = el.querySelector("#pv");
   const show = () => {
-    const v = Number(f.elements.stars.value);
+    const v = Number($rate.elements.stars.value);
     val.textContent = v.toLocaleString("de-DE");
-    el.querySelector("#pv").style.setProperty("--v", v);
+    pv.style.setProperty("--v", v);
   };
-  f.elements.stars.oninput = show; show();
+  $rate.elements.stars.oninput = show;
+  const reveal = (form) => { form.hidden = false; form.scrollIntoView({ behavior: "smooth", block: "center" }); };
 
   function render() {
     if (!book) return;
-    el.querySelector("#delRating").hidden = !ratings[ctx.me.uid];
     const all = Object.values(ratings).map((r) => r.stars);
-    $head.innerHTML = `<section class="card hl row"><div>${cover(book, "xl")}</div><div class="grow"><h1 style="font-size:1.45rem;margin:0 0 .3rem">${esc(book.title)}</h1><p>${esc(book.author)}</p>
-      <p class="mute">${book.readInMonth ? "gelesen im " + esc(monthLabel(book.readInMonth)) : "ohne Lesedatum"}</p><p>Ø ${stars(avg(all))}</p></div></section>`;
+    $head.innerHTML = `<section class="card hl row rel"><div>${cover(book, "xl")}</div>
+      <div class="grow"><h1 style="font-size:1.45rem;margin:0 0 .3rem;padding-right:2.4rem">${esc(book.title)}</h1><p>${esc(book.author)}</p>
+      <p class="mute">${readLabel(book) ? "gelesen im " + esc(readLabel(book)) : "ohne Lesedatum"}</p><p>Ø ${stars(avg(all))}</p></div>
+      <button class="icon-btn edit-btn" data-a="editBook" aria-label="Buch bearbeiten">${icon("pencil")}</button></section>`;
     $r.innerHTML = Object.entries(ctx.members()).map(([uid, m]) => {
-      const r = ratings[uid];
-      return `<div class="card"><div class="row">${avatar(m)}<b class="grow">${esc(m.name)}</b><span>${r ? stars(r.stars) : `<span class="mute">noch keine Bewertung</span>`}</span></div>${r?.text ? `<p>${esc(r.text)}</p>` : ""}</div>`;
+      const r = ratings[uid], mine = uid === ctx.me.uid;
+      const tools = !mine ? "" : r
+        ? `<button class="x" data-a="editRating" aria-label="Bewertung bearbeiten">${icon("pencil")}</button><button class="x" data-a="delRating" aria-label="Bewertung löschen">${icon("trash")}</button>`
+        : `<button class="ghost" data-a="editRating">${icon("plus")} Bewerten</button>`;
+      return `<div class="card"><div class="row wrap">${avatar(m)}<b class="grow" style="min-width:4.5rem">${esc(m.name)}</b><span class="nowrap">${r ? stars(r.stars) : `<span class="mute">noch keine Bewertung</span>`}</span>${tools ? `<span class="nowrap" style="margin-left:auto">${tools}</span>` : ""}</div>${r?.text ? `<p>${esc(r.text)}</p>` : ""}</div>`;
     }).join("");
   }
 
-  f.onsubmit = async (e) => {
-    e.preventDefault();
-    try {
-      await setDoc(doc(db, "books", id, "ratings", ctx.me.uid), { stars: Number(f.elements.stars.value), text: f.elements.text.value.trim(), updatedAt: Date.now() });
-      f.querySelector(".msg").textContent = "Gespeichert ✓";
-    } catch { f.querySelector(".msg").textContent = "Speichern hat nicht geklappt. Bist du online?"; }
+  const actions = {
+    editBook() {
+      const fe = $edit.elements;
+      fe.title.value = book.title; fe.author.value = book.author || ""; fe.month.value = readLabel(book); fe.file.value = ""; newCover = "";
+      $edit.querySelector(".msg").textContent = "";
+      reveal($edit);
+    },
+    editRating() {
+      const mine = ratings[ctx.me.uid];
+      $rate.elements.stars.value = mine?.stars ?? 3;
+      $rate.elements.text.value = mine?.text || "";
+      $rate.querySelector(".msg").textContent = "";
+      show(); reveal($rate);
+    },
+    async delRating() {
+      if (!confirm("Deine Bewertung löschen?")) return;
+      await deleteDoc(doc(db, "books", id, "ratings", ctx.me.uid));
+    },
+  };
+  for (const box of [$head, $r]) box.addEventListener("click", (e) => {
+    const t = e.target.closest("[data-a]");
+    if (t) Promise.resolve(actions[t.dataset.a]()).catch(() => alert("Das hat nicht geklappt. Bist du online?"));
+  });
+  for (const f of [$edit, $rate]) f.querySelector("[data-x]").onclick = () => (f.hidden = true);
+
+  $edit.elements.file.onchange = async (e) => {
+    try { newCover = e.target.files[0] ? await fileToCover(e.target.files[0]) : ""; }
+    catch { $edit.querySelector(".msg").textContent = "Das Bild konnte nicht gelesen werden."; }
   };
 
-  el.querySelector("#delRating").onclick = async () => {
-    if (!confirm("Deine Bewertung löschen?")) return;
-    try {
-      await deleteDoc(doc(db, "books", id, "ratings", ctx.me.uid));
-      f.elements.stars.value = 3; f.elements.text.value = ""; show();
-      f.querySelector(".msg").textContent = "Gelöscht ✓";
-    } catch { f.querySelector(".msg").textContent = "Löschen hat nicht geklappt. Bist du online?"; }
+  $edit.onsubmit = async (e) => {
+    e.preventDefault();
+    const fe = $edit.elements, data = { title: fe.title.value.trim(), author: fe.author.value.trim(), readInMonth: normalizeMonth(fe.month.value) };
+    if (newCover) data.coverUrl = newCover;
+    try { await updateDoc(doc(db, "books", id), data); $edit.hidden = true; }
+    catch { $edit.querySelector(".msg").textContent = "Speichern hat nicht geklappt. Bist du online?"; }
   };
 
   el.querySelector("#delBook").onclick = async () => {
@@ -61,27 +96,24 @@ export function buch(el, ctx, id) {
       if (ratings[ctx.me.uid]) await deleteDoc(doc(db, "books", id, "ratings", ctx.me.uid));
       await deleteDoc(doc(db, "books", id));
       location.hash = "#/bibliothek";
-    } catch { alert("Löschen hat nicht geklappt. Bist du online?"); }
+    } catch { $edit.querySelector(".msg").textContent = "Löschen hat nicht geklappt. Bist du online?"; }
   };
 
-  el.querySelector("#month").onchange = (e) =>
-    updateDoc(doc(db, "books", id), { readInMonth: e.target.value }).catch(() => alert("Monat konnte nicht gespeichert werden."));
-
-  el.querySelector("#file").onchange = async (e) => {
-    if (e.target.files[0]) await updateDoc(doc(db, "books", id), { coverUrl: await fileToCover(e.target.files[0]) }).catch(() => alert("Cover konnte nicht gespeichert werden."));
+  $rate.onsubmit = async (e) => {
+    e.preventDefault();
+    try {
+      await setDoc(doc(db, "books", id, "ratings", ctx.me.uid), { stars: Number($rate.elements.stars.value), text: $rate.elements.text.value.trim(), updatedAt: Date.now() });
+      $rate.hidden = true;
+    } catch { $rate.querySelector(".msg").textContent = "Speichern hat nicht geklappt. Bist du online?"; }
   };
 
   const subs = [
-    onSnapshot(doc(db, "books", id), (s) => { book = s.data() || null; if (book && document.activeElement !== el.querySelector("#month")) el.querySelector("#month").value = book.readInMonth || ""; if (!book) el.querySelector("#head").innerHTML = `<p class="mute">Buch nicht gefunden.</p>`; render(); }),
-    onSnapshot(collection(db, "books", id, "ratings"), (s) => {
-      ratings = Object.fromEntries(s.docs.map((d) => [d.id, d.data()]));
-      if (!filled) { // prefill the form once, so live updates never overwrite typing
-        filled = true;
-        const mine = ratings[ctx.me.uid];
-        if (mine) { f.elements.stars.value = mine.stars; f.elements.text.value = mine.text || ""; show(); }
-      }
+    onSnapshot(doc(db, "books", id), (s) => {
+      book = s.data() || null;
+      if (!book) $head.innerHTML = `<section class="card empty"><p><b>Buch nicht gefunden.</b></p></section>`;
       render();
     }),
+    onSnapshot(collection(db, "books", id, "ratings"), (s) => { ratings = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); render(); }),
   ];
   return () => subs.forEach((u) => u());
 }

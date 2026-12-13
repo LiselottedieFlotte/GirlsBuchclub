@@ -1,5 +1,5 @@
 import { db, collection, collectionGroup, query, where, onSnapshot, getDocs } from "./firebase.js";
-import { esc, cover, avg, download, monthLabel, icon } from "./util.js";
+import { esc, cover, avg, download, readLabel, parseMonth, icon } from "./util.js";
 import { bookForm } from "./bookform.js";
 
 export function bibliothek(el, ctx) {
@@ -18,14 +18,14 @@ export function bibliothek(el, ctx) {
   function render() {
     if (!books) return ($grid.innerHTML = `<p class="mute">Lade …</p>`);
     // newest reading month first; within a month the most recently added/finished first; books without a month last
-    const sorted = [...books].sort((a, b) => (b.readInMonth || "").localeCompare(a.readInMonth || "") || (b.readAt || b.createdAt || 0) - (a.readAt || a.createdAt || 0));
+    const sorted = [...books].sort((a, b) => parseMonth(b.readInMonth).localeCompare(parseMonth(a.readInMonth)) || (b.readAt || b.createdAt || 0) - (a.readAt || a.createdAt || 0));
     const q = $q.value.trim().toLowerCase();
     const shown = sorted.filter((b) => !q || `${b.title} ${b.author}`.toLowerCase().includes(q));
     $count.textContent = `${books.length} ${books.length === 1 ? "Buch" : "Bücher"}`;
     $grid.innerHTML = shown.length
       ? `<div class="grid">${shown.map((b) => {
           const a = avg(ratings.filter((x) => x.bookId === b.id).map((x) => x.stars));
-          return `<a class="tile" href="#/buch/${b.id}"><div class="cw">${cover(b)}${a ? `<span class="badge">★ ${a.toLocaleString("de-DE")}</span>` : ""}</div><b>${esc(b.title)}</b><span class="mute">${esc(monthLabel(b.readInMonth)) || "ohne Datum"}</span></a>`;
+          return `<a class="tile" href="#/buch/${b.id}"><div class="cw">${cover(b)}${a ? `<span class="badge">★ ${a.toLocaleString("de-DE")}</span>` : ""}</div><b>${esc(b.title)}</b><span class="mute">${esc(readLabel(b)) || "ohne Datum"}</span></a>`;
         }).join("")}</div>`
       : `<section class="card empty"><img src="assets/logo-mark.png" alt=""><p><b>${q ? "Nichts gefunden." : "Noch keine gelesenen Bücher."}</b></p></section>`;
   }

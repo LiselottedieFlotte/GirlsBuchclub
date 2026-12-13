@@ -10,12 +10,35 @@ const ICONS = {
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  pencil: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
   logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
 };
 export const icon = (n) =>
   `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
 
-export const monthLabel = (m) => (m ? new Date(m + "-01T12:00").toLocaleDateString("de-DE", { month: "long", year: "numeric" }) : "");
+export const monthLabel = (m) => {
+  const d = new Date(m + "-01T12:00");
+  return m && !isNaN(d) ? d.toLocaleDateString("de-DE", { month: "long", year: "numeric" }) : "";
+};
+
+// Reading date: whatever people type is stored and shown exactly as typed. "YYYY-MM" (set automatically
+// when a book is marked as read) is shown as "Oktober 2025". parseMonth() only derives a sort key.
+const MON = { jan: 1, feb: 2, mar: 3, "mär": 3, apr: 4, mai: 5, jun: 6, jul: 7, aug: 8, sep: 9, okt: 10, nov: 11, dez: 12 };
+const ym = (y, m) => (+m >= 1 && +m <= 12 ? `${y}-${String(+m).padStart(2, "0")}` : "");
+export function parseMonth(t) {
+  t = String(t ?? "").trim().toLowerCase();
+  let m;
+  if ((m = t.match(/^(\d{4})-(\d{1,2})(-\d{1,2})?$/))) return ym(m[1], m[2]);
+  if ((m = t.match(/^(\d{1,2})[./\s-]+(\d{4})$/))) return ym(m[2], m[1]);
+  if ((m = t.match(/^\d{1,2}\.\s*(\d{1,2})\.\s*(\d{4})$/))) return ym(m[2], m[1]);
+  if ((m = t.match(/^([a-zäöü]+)\.?\s+(\d{4})$/)) && MON[m[1].slice(0, 3)]) return ym(m[2], MON[m[1].slice(0, 3)]);
+  return "";
+}
+export const normalizeMonth = (t) => String(t ?? "").trim();
+export const readLabel = (b) => {
+  const t = String(b.readInMonth ?? "").trim();
+  return /^\d{4}-\d{2}$/.test(t) ? monthLabel(t) : t;
+};
 
 // Stars as a graphic (half stars exact, see .stars in the CSS) plus the number.
 export const stars = (v, cls = "") =>

@@ -1,7 +1,7 @@
 // Shared "add a book" form: used for Lostopf proposals (status "pool") and for
 // already-read books (status "gelesen", with a month).
 import { db, collection, addDoc } from "./firebase.js";
-import { esc, cover } from "./util.js";
+import { esc, cover, normalizeMonth } from "./util.js";
 import { searchBooks, fileToCover } from "./cover.js";
 
 export function bookForm(el, { ctx, status, withMonth = false, blocked = () => "" }) {
@@ -10,7 +10,7 @@ export function bookForm(el, { ctx, status, withMonth = false, blocked = () => "
     <button type="button" class="ghost" data-find>🔍 Autor &amp; Cover suchen</button>
     <ul class="hits" style="list-style:none;padding:0"></ul>
     <label>Autor:in<input name="author"></label>
-    ${withMonth ? `<label>Gelesen im Monat<input type="month" name="month" required></label>` : ""}
+    ${withMonth ? `<label>Gelesen im (z. B. Oktober 2025)<input name="month" required></label>` : ""}
     <label>Eigenes Cover (optional)<input type="file" accept="image/*" name="file"></label>
     <div class="pv"></div>
     <button>Hinzufügen</button>
@@ -48,7 +48,7 @@ export function bookForm(el, { ctx, status, withMonth = false, blocked = () => "
     const why = blocked();
     if (why) { msg.textContent = why; return; }
     const data = { title: fe.title.value.trim(), author: fe.author.value.trim(), coverUrl, status, proposedBy: ctx.me.uid, createdAt: Date.now() };
-    if (withMonth && fe.month.value) data.readInMonth = fe.month.value;
+    if (withMonth && fe.month.value) data.readInMonth = normalizeMonth(fe.month.value);
     try {
       await addDoc(collection(db, "books"), data);
       f.reset(); coverUrl = ""; preview(); hits.innerHTML = "";
