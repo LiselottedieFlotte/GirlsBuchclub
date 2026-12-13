@@ -1,14 +1,36 @@
-// Book search (Open Library, no API key) and own-cover upload.
+// Book search and own-cover upload. No API keys.
+// Google Books (restricted to German) comes first because it knows German editions and
+// covers much better; Open Library (German filter) fills in. One source failing is fine.
 // Uploads are shrunk in the browser and stored as a small data URL inside the book
 // document, because Firebase Storage is not free for new projects.
-export async function searchBooks(q) {
-  const r = await fetch("https://openlibrary.org/search.json?limit=6&fields=title,author_name,cover_i&q=" + encodeURIComponent(q));
-  if (!r.ok) throw new Error("search failed");
+async function googleBooks(q) {
+  const r = await fetch("https://www.googleapis.com/books/v1/volumes?maxResults=8&printType=books&langRestrict=de&q=" + encodeURIComponent(q));
+  if (!r.ok) throw new Error("google");
+  return ((await r.json()).items || []).map((i) => ({
+    title: [i.volumeInfo.title, i.volumeInfo.subtitle].filter(Boolean).join(": "),
+    author: (i.volumeInfo.authors || [])[0] || "",
+    coverUrl: (i.volumeInfo.imageLinks?.thumbnail || "").replace("http://", "https://"),
+  }));
+}
+
+async function openLibrary(q) {
+  const r = await fetch("https://openlibrary.org/search.json?limit=6&language=ger&fields=title,author_name,cover_i&q=" + encodeURIComponent(q));
+  if (!r.ok) throw new Error("openlibrary");
   return (await r.json()).docs.map((d) => ({
     title: d.title,
     author: (d.author_name || [])[0] || "",
     coverUrl: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : "",
   }));
+}
+
+export async function searchBooks(q) {
+  const res = await Promise.allSettled([googleBooks(q), openLibrary(q)]);
+  if (res.every((r) => r.status === "rejected")) throw new Error("search failed");
+  const seen = new Set();
+  return res.flatMap((r) => (r.status === "fulfilled" ? r.value : [])).filter((h) => {
+    const k = (h.title + "|" + h.author).toLowerCase();
+    return h.title && !seen.has(k) && seen.add(k);
+  }).slice(0, 8);
 }
 
 export function fileToCover(file) {

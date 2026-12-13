@@ -31,8 +31,8 @@ export function start(el, ctx) {
 
   const form = () => `<form class="card">
       <label>Datum &amp; Uhrzeit<input type="datetime-local" name="date" required value="${esc(meeting?.date || "")}"></label>
-      <label>Ort<input name="location" value="${esc(meeting?.location || "")}"></label>
-      <label>Notiz<input name="notes" value="${esc(meeting?.notes || "")}"></label>
+      <label>Ort (optional)<input name="location" value="${esc(meeting?.location || "")}"></label>
+      <label>Notiz (optional)<input name="notes" value="${esc(meeting?.notes || "")}"></label>
       <div class="row"><button>Speichern</button><button type="button" class="ghost" data-cancel>Abbrechen</button></div>
       <p class="msg" role="status"></p></form>`;
 

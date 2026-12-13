@@ -43,7 +43,7 @@ export function lostopf(el, ctx) {
       (pool.map((b) => row(b, b.proposedBy === ctx.me.uid ? `<button class="x" data-a="del" data-id="${b.id}" aria-label="Vorschlag löschen">×</button>` : "")).join("") || `<p class="mute">Noch leer.</p>`) +
       `<h2>Archiv (${arch.length})</h2>` +
       (arch.length && !win ? `<button class="ghost" data-a="refill">Alle zurück in den Lostopf</button>` : "") +
-      arch.map((b) => row(b)).join("");
+      arch.map((b) => row(b, `<button class="ghost" data-a="back" data-id="${b.id}">↩ Zurück</button>`)).join("");
   }
 
   const actions = {
@@ -71,7 +71,7 @@ export function lostopf(el, ctx) {
       const win = books.find((b) => b.status === "naechstes");
       if (!win || !confirm(`„${win.title}“ als gelesen markieren?`)) return;
       const batch = writeBatch(db);
-      batch.update(ref(win.id), { status: "gelesen", readInMonth: new Date().toISOString().slice(0, 7) });
+      batch.update(ref(win.id), { status: "gelesen", readInMonth: new Date().toISOString().slice(0, 7), readAt: Date.now() });
       batch.delete(doc(db, "meta", "lastDraw"));
       await batch.commit();
     },
@@ -80,6 +80,12 @@ export function lostopf(el, ctx) {
       const batch = writeBatch(db);
       books.filter((b) => b.status === "archiv").forEach((b) => batch.update(ref(b.id), { status: "pool" }));
       batch.delete(doc(db, "meta", "lastDraw"));
+      await batch.commit();
+    },
+    async back(id) {
+      const batch = writeBatch(db);
+      batch.update(ref(id), { status: "pool" });
+      if (last?.bookId === id) batch.delete(doc(db, "meta", "lastDraw")); // keeps "undo" consistent
       await batch.commit();
     },
     async del(id) {

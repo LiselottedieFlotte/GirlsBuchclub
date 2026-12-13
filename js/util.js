@@ -1,6 +1,8 @@
 export const esc = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+export const monthLabel = (m) => (m ? new Date(m + "-01T12:00").toLocaleDateString("de-DE", { month: "long", year: "numeric" }) : "");
+
 export const stars = (v) => (v ? "★ " + v.toLocaleString("de-DE") : "–");
 
 export const avg = (arr) => (arr.length ? Math.round((arr.reduce((a, b) => a + b, 0) / arr.length) * 10) / 10 : null);

@@ -10,7 +10,7 @@ export function bookForm(el, { ctx, status, withMonth = false, blocked = () => "
     <button type="button" class="ghost" data-find>Autor &amp; Cover suchen</button>
     <ul class="hits"></ul>
     <label>Autor:in<input name="author"></label>
-    ${withMonth ? `<label>Gelesen im Monat<input type="month" name="month"></label>` : ""}
+    ${withMonth ? `<label>Gelesen im Monat<input type="month" name="month" required></label>` : ""}
     <label>Eigenes Cover (optional)<input type="file" accept="image/*" name="file"></label>
     <div class="pv"></div>
     <button>Hinzufügen</button>
