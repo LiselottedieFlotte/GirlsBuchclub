@@ -51,8 +51,7 @@ export const cover = (b, cls = "") =>
     ? `<img class="cover ${cls}" src="${esc(b.coverUrl)}" alt="Cover von ${esc(b.title)}" loading="lazy">`
     : `<div class="cover ph ${cls}" aria-hidden="true">📖</div>`;
 
-export const dot = (m) => `<span class="dot" style="background:${esc(m?.color || "#999")}"></span>${esc(m?.name || "?")}`;
-export const avatar = (m) => `<span class="av" style="background:${esc(m?.color || "#999")}" aria-hidden="true">${esc((m?.name || "?")[0].toUpperCase())}</span>`;
+export const dot = (m) => esc(m?.name || "?"); // just the name; no colored marker
 
 export function download(name, type, text) {
   const a = document.createElement("a");

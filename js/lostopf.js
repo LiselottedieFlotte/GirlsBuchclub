@@ -15,6 +15,7 @@ export function rand(n) {
 export function lostopf(el, ctx) {
   let books = [], last = null;
   let shownAt; // last draw already animated on this device
+  let archOpen = false; // keeps the archive folded/unfolded across live updates
   el.innerHTML = `<h1><em>Lostopf</em></h1><div id="top"></div>
     <details class="add"><summary>${icon("plus")} Vorschlag einreichen</summary><div id="form"></div></details>
     <div id="list"></div>`;
@@ -22,7 +23,7 @@ export function lostopf(el, ctx) {
   const byId = (id) => books.find((b) => b.id === id);
   const ref = (id) => doc(db, "books", id);
   const poolOf = () => books.filter((b) => b.status === "pool");
-  const row = (b, extra = "") => `<div class="item">${cover(b)}<div class="grow"><b>${esc(b.title)}</b><span class="mute">${esc(b.author)}</span><br><span class="mute">${dot(ctx.who(b.proposedBy))}</span></div>${extra}</div>`;
+  const row = (b, extra = "") => `<div class="item">${cover(b)}<div class="grow"><b>${esc(b.title)}</b><span class="mute">${esc(b.author)}</span><br><span class="mute">von ${dot(ctx.who(b.proposedBy))}</span></div>${extra}</div>`;
 
   bookForm(el.querySelector("#form"), {
     ctx, status: "pool",
@@ -32,23 +33,26 @@ export function lostopf(el, ctx) {
   function render() {
     const pool = poolOf(), win = books.find((b) => b.status === "naechstes");
     const arch = books.filter((b) => b.status === "archiv").sort((a, b) => (b.drawnAt || 0) - (a.drawnAt || 0));
-    const lastBook = last && byId(last.bookId), lastWin = last?.winnerId && byId(last.winnerId);
+    const lastBook = !win && last && byId(last.bookId); // once a winner is set, the last loser simply sits in the archive
 
     const pop = last && last.at !== shownAt ? "pop" : "";
     shownAt = last?.at;
     $top.innerHTML =
       (win ? `<section class="card hl ${pop}"><span class="tag">🎉 Das neue Buch</span>${row(win)}<div class="row wrap"><button data-a="read">Als gelesen markieren</button><button class="link" data-a="back" data-id="${win.id}">Zurück in den Lostopf</button></div></section>` : "") +
       (lastBook ? `<section class="card ${pop}"><span class="tag">Zuletzt gezogen</span>${row(lastBook)}<p class="mute">Nicht geworden – ab ins Archiv.</p></section>` : "") +
-      (win ? "" : `<button class="draw" data-a="draw" ${pool.length < 2 ? "disabled" : ""}><span>${icon("dice")} Nächstes Buch ziehen</span><small>${pool.length} im Topf</small></button>`) +
-      (pool.length < 2 && !win ? `<p class="mute">Für eine Ziehung braucht es mindestens 2 Vorschläge.</p>` : "") +
+      `<button class="draw" data-a="draw" ${win || pool.length < 2 ? "disabled" : ""}><span>${icon("dice")} Nächstes Buch ziehen</span><small>${pool.length} im Topf</small></button>` +
+      (win ? `<p class="mute">Erst das neue Buch als gelesen markieren (oder zurück in den Lostopf legen), dann kann wieder gezogen werden.</p>`
+        : pool.length < 2 ? `<p class="mute">Für eine Ziehung braucht es mindestens 2 Vorschläge.</p>` : "") +
       (last ? `<button class="link" data-a="undo">${icon("undo")} Letzte Ziehung rückgängig</button>` : "");
 
     const counts = Object.entries(ctx.members()).map(([uid, m]) => `<span class="chip">${dot(m)} ${pool.filter((b) => b.proposedBy === uid).length}/${MAX_PER_PERSON}</span>`).join("");
     $list.innerHTML = `<h2>Im Lostopf (${pool.length})</h2><div class="chips">${counts}</div>` +
       (pool.map((b) => row(b, b.proposedBy === ctx.me.uid ? `<button class="x" data-a="del" data-id="${b.id}" aria-label="Vorschlag löschen">${icon("trash")}</button>` : "")).join("") || `<p class="mute">Noch leer.</p>`) +
-      `<h2>Archiv (${arch.length})</h2>` +
-      (arch.length && !win ? `<button class="ghost" data-a="refill">Alle zurück in den Lostopf</button>` : "") +
-      arch.map((b) => row(b, `<button class="ghost" data-a="back" data-id="${b.id}" aria-label="Zurück in den Lostopf">${icon("undo")} Zurück</button>`)).join("");
+      `<details class="more" id="arch" ${archOpen ? "open" : ""}><summary>Archiv (${arch.length})</summary>` +
+      (arch.length ? (win ? "" : `<button class="ghost" data-a="refill">Alle zurück in den Lostopf</button>`) +
+        arch.map((b) => row(b, `<button class="ghost" data-a="back" data-id="${b.id}" aria-label="Zurück in den Lostopf">${icon("undo")} Zurück</button>`)).join("")
+        : `<p class="mute">Noch nichts im Archiv.</p>`) + `</details>`;
+    $list.querySelector("#arch").ontoggle = (e) => (archOpen = e.target.open);
   }
 
   const actions = {

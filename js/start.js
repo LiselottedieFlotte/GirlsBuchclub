@@ -13,7 +13,7 @@ export function start(el, ctx) {
 
   const draw = () => {
     const past = meeting && new Date(meeting.date) < new Date();
-    el.innerHTML = `<h1>Hallo <em>${esc(ctx.me.name)}</em> 👋</h1>
+    el.innerHTML = `<h1>Hallo <em>${esc(ctx.me.name)}</em></h1>
       <h2>${past ? "Letztes Treffen" : "Nächstes Treffen"}</h2>
       ${editing ? form() : meetingCard(past)}
       <h2>Unser aktuelles Buch</h2>

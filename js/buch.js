@@ -1,5 +1,5 @@
 import { db, doc, collection, onSnapshot, setDoc, updateDoc, deleteDoc } from "./firebase.js";
-import { esc, cover, avatar, stars, avg, readLabel, normalizeMonth, icon } from "./util.js";
+import { esc, cover, stars, avg, readLabel, normalizeMonth, icon } from "./util.js";
 import { fileToCover } from "./cover.js";
 
 export function buch(el, ctx, id) {
@@ -47,7 +47,7 @@ export function buch(el, ctx, id) {
       const tools = !mine ? "" : r
         ? `<button class="x" data-a="editRating" aria-label="Bewertung bearbeiten">${icon("pencil")}</button><button class="x" data-a="delRating" aria-label="Bewertung löschen">${icon("trash")}</button>`
         : `<button class="ghost" data-a="editRating">${icon("plus")} Bewerten</button>`;
-      return `<div class="card"><div class="row wrap">${avatar(m)}<b class="grow" style="min-width:4.5rem">${esc(m.name)}</b><span class="nowrap">${r ? stars(r.stars) : `<span class="mute">noch keine Bewertung</span>`}</span>${tools ? `<span class="nowrap" style="margin-left:auto">${tools}</span>` : ""}</div>${r?.text ? `<p>${esc(r.text)}</p>` : ""}</div>`;
+      return `<div class="card"><div class="row wrap"><b class="grow" style="min-width:4.5rem">${esc(m.name)}</b><span class="nowrap">${r ? stars(r.stars) : `<span class="mute">noch keine Bewertung</span>`}</span>${tools ? `<span class="nowrap" style="margin-left:auto">${tools}</span>` : ""}</div>${r?.text ? `<p>${esc(r.text)}</p>` : ""}</div>`;
     }).join("");
   }
 
