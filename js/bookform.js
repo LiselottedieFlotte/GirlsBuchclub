@@ -1,10 +1,10 @@
-// Shared "add a book" form: used for Lostopf proposals (status "pool") and for
-// already-read books (status "gelesen", with a month).
+// Shared "add a book" form: Lostopf proposals (status "pool"), already-read books (status "gelesen",
+// with a month) or, with `path`, a plain entry in a personal wish list.
 import { db, collection, addDoc } from "./firebase.js";
 import { esc, cover, normalizeMonth } from "./util.js";
 import { searchBooks, fileToCover } from "./cover.js";
 
-export function bookForm(el, { ctx, status, withMonth = false, blocked = () => "" }) {
+export function bookForm(el, { ctx, status, path = null, withMonth = false, blocked = () => "" }) {
   el.innerHTML = `<form class="panel">
     <label>Titel<input name="title" required></label>
     <button type="button" class="ghost" data-find>🔍 Autor &amp; Cover suchen</button>
@@ -47,10 +47,11 @@ export function bookForm(el, { ctx, status, withMonth = false, blocked = () => "
     e.preventDefault();
     const why = blocked();
     if (why) { msg.textContent = why; return; }
-    const data = { title: fe.title.value.trim(), author: fe.author.value.trim(), coverUrl, status, proposedBy: ctx.me.uid, createdAt: Date.now() };
+    const data = { title: fe.title.value.trim(), author: fe.author.value.trim(), coverUrl, createdAt: Date.now() };
+    if (!path) Object.assign(data, { status, proposedBy: ctx.me.uid });
     if (withMonth && fe.month.value) data.readInMonth = normalizeMonth(fe.month.value);
     try {
-      await addDoc(collection(db, "books"), data);
+      await addDoc(collection(db, ...(path || ["books"])), data);
       f.reset(); coverUrl = ""; preview(); hits.innerHTML = "";
       msg.textContent = "Hinzugefügt ✓";
     } catch { msg.textContent = "Speichern hat nicht geklappt. Bist du online?"; }

@@ -7,10 +7,11 @@ import { start } from "./start.js";
 import { lostopf } from "./lostopf.js";
 import { bibliothek } from "./bibliothek.js";
 import { buch } from "./buch.js";
+import { ich } from "./ich.js";
 
 const $view = document.getElementById("view"), $nav = document.querySelector("nav"), $out = document.getElementById("logout");
-const routes = { start, lostopf, bibliothek, buch };
-const NAV_ICONS = { start: "home", lostopf: "dice", bibliothek: "books" };
+const routes = { start, lostopf, bibliothek, buch, ich };
+const NAV_ICONS = { start: "home", lostopf: "dice", bibliothek: "books", ich: "user" };
 let ctx = null, cleanup = null;
 
 function route() {

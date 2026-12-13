@@ -13,6 +13,11 @@ service cloud.firestore {
     match /members/{uid} {
       allow read: if ok();
       allow write: if ok() && request.auth.uid == uid;
+
+      // Personal wish list: only its owner can read or change it.
+      match /wishlist/{item} {
+        allow read, write: if ok() && request.auth.uid == uid;
+      }
     }
 
     match /books/{bookId} {

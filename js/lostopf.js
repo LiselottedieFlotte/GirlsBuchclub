@@ -1,8 +1,8 @@
-import { db, collection, doc, query, where, onSnapshot, writeBatch } from "./firebase.js";
+import { db, collection, doc, query, where, onSnapshot, writeBatch, addDoc, deleteDoc } from "./firebase.js";
 import { esc, cover, dot, icon } from "./util.js";
 import { bookForm } from "./bookform.js";
 
-const MAX_PER_PERSON = 5;
+export const MAX_PER_PERSON = 5;
 
 // Unbiased random integer in [0, n) via crypto (rejection sampling).
 export function rand(n) {
@@ -15,6 +15,7 @@ export function rand(n) {
 export function lostopf(el, ctx) {
   let books = [], last = null;
   let shownAt; // last draw already animated on this device
+  let wish = []; // my personal wish list (for the heart buttons)
   let archOpen = false; // keeps the archive folded/unfolded across live updates
   el.innerHTML = `<h1><em>Lostopf</em></h1><div id="top"></div>
     <details class="add"><summary>${icon("plus")} Vorschlag einreichen</summary><div id="form"></div></details>
@@ -22,6 +23,11 @@ export function lostopf(el, ctx) {
   const $top = el.querySelector("#top"), $list = el.querySelector("#list");
   const byId = (id) => books.find((b) => b.id === id);
   const ref = (id) => doc(db, "books", id);
+  const key = (b) => `${b.title}|${b.author || ""}`.trim().toLowerCase();
+  const heart = (b) => {
+    const on = wish.some((w) => key(w) === key(b));
+    return `<button class="x ${on ? "fav" : ""}" data-a="heart" data-id="${b.id}" aria-pressed="${on}" aria-label="${on ? "Von meiner Merkliste entfernen" : "Auf meine Merkliste setzen"}">${icon("heart", on ? "on" : "")}</button>`;
+  };
   const poolOf = () => books.filter((b) => b.status === "pool");
   const row = (b, extra = "") => `<div class="item">${cover(b)}<div class="grow"><b>${esc(b.title)}</b><span class="mute">${esc(b.author)}</span><br><span class="mute">von ${dot(ctx.who(b.proposedBy))}</span></div>${extra}</div>`;
 
@@ -47,15 +53,20 @@ export function lostopf(el, ctx) {
 
     const counts = Object.entries(ctx.members()).map(([uid, m]) => `<span class="chip">${dot(m)} ${pool.filter((b) => b.proposedBy === uid).length}/${MAX_PER_PERSON}</span>`).join("");
     $list.innerHTML = `<h2>Im Lostopf (${pool.length})</h2><div class="chips">${counts}</div>` +
-      (pool.map((b) => row(b, b.proposedBy === ctx.me.uid ? `<button class="x" data-a="del" data-id="${b.id}" aria-label="Vorschlag löschen">${icon("trash")}</button>` : "")).join("") || `<p class="mute">Noch leer.</p>`) +
+      (pool.map((b) => row(b, heart(b) + (b.proposedBy === ctx.me.uid ? `<button class="x" data-a="del" data-id="${b.id}" aria-label="Vorschlag löschen">${icon("trash")}</button>` : ""))).join("") || `<p class="mute">Noch leer.</p>`) +
       `<details class="more" id="arch" ${archOpen ? "open" : ""}><summary>Archiv (${arch.length})</summary>` +
       (arch.length ? (win ? "" : `<button class="ghost" data-a="refill">Alle zurück in den Lostopf</button>`) +
-        arch.map((b) => row(b, `<button class="ghost" data-a="back" data-id="${b.id}" aria-label="Zurück in den Lostopf">${icon("undo")} Zurück</button><button class="x" data-a="del" data-id="${b.id}" aria-label="Buch löschen">${icon("trash")}</button>`)).join("")
+        arch.map((b) => row(b, `<button class="x" data-a="back" data-id="${b.id}" aria-label="Zurück in den Lostopf" title="Zurück in den Lostopf">${icon("undo")}</button>${heart(b)}<button class="x" data-a="del" data-id="${b.id}" aria-label="Buch löschen">${icon("trash")}</button>`)).join("")
         : `<p class="mute">Noch nichts im Archiv.</p>`) + `</details>`;
     $list.querySelector("#arch").ontoggle = (e) => (archOpen = e.target.open);
   }
 
   const actions = {
+    async heart(id) {
+      const b = byId(id), mine = collection(db, "members", ctx.me.uid, "wishlist"), ex = wish.find((w) => key(w) === key(b));
+      if (ex) await deleteDoc(doc(db, "members", ctx.me.uid, "wishlist", ex.id));
+      else await addDoc(mine, { title: b.title, author: b.author || "", coverUrl: b.coverUrl || "", createdAt: Date.now() });
+    },
     async draw() {
       const pool = poolOf();
       if (pool.length < 2 || books.some((b) => b.status === "naechstes")) return;
@@ -114,6 +125,7 @@ export function lostopf(el, ctx) {
 
   const subs = [
     onSnapshot(query(collection(db, "books"), where("status", "in", ["pool", "archiv", "naechstes"])), (s) => { books = s.docs.map((d) => ({ id: d.id, ...d.data() })); render(); }),
+    onSnapshot(collection(db, "members", ctx.me.uid, "wishlist"), (s) => { wish = s.docs.map((d) => ({ id: d.id, ...d.data() })); render(); }),
     onSnapshot(doc(db, "meta", "lastDraw"), (s) => { last = s.data() || null; render(); }),
   ];
   return () => subs.forEach((u) => u());

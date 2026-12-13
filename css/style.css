@@ -142,6 +142,10 @@ details.more > summary { cursor: pointer; font-weight: 800; color: var(--pinkd);
 .hl .item { background: var(--card); }
 .item .cover { width: 46px; height: 69px; }
 .item b { display: block; line-height: 1.25; }
+.item.wrapit { flex-wrap: wrap; }
+.item .acts { flex-basis: 100%; display: flex; justify-content: flex-end; align-items: center; gap: .4rem; }
+.i.on { fill: currentColor; }
+button.x.fav { color: var(--pinkd); }
 
 /* ---------- Book detail ---------- */
 .rel { position: relative; }
