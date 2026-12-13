@@ -88,7 +88,6 @@ export function lostopf(el, ctx) {
     async draw() {
       const pool = poolOf();
       if (pool.length < 2 || books.some((b) => b.status === "naechstes")) return;
-      if (!confirm("Jetzt zufällig ein Buch ziehen?")) return;
       const pick = pool[rand(pool.length)], rest = pool.filter((b) => b.id !== pick.id);
       const winnerId = rest.length === 1 ? rest[0].id : null;
       const batch = writeBatch(db);
