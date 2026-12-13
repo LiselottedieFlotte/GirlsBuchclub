@@ -1,13 +1,16 @@
 import { db, collection, collectionGroup, query, where, onSnapshot, getDocs } from "./firebase.js";
-import { esc, cover, avg, stars, download, monthLabel } from "./util.js";
+import { esc, cover, avg, download, monthLabel, icon } from "./util.js";
 import { bookForm } from "./bookform.js";
 
 export function bibliothek(el, ctx) {
   let books = null, ratings = []; // books === null: still loading
-  el.innerHTML = `<h1>Bibliothek</h1><div id="grid"></div>
-    <details><summary>Gelesenes Buch hinzufügen</summary><div id="form"></div></details>
-    <p><button class="link" id="backup">Backup herunterladen</button></p>`;
-  const $grid = el.querySelector("#grid");
+  el.innerHTML = `<div class="titlebar"><h1><em>Bibliothek</em></h1><span class="count" id="count"></span></div>
+    <details class="add"><summary>${icon("plus")} Gelesenes Buch hinzufügen</summary><div id="form"></div></details>
+    <label style="margin-top:1rem">Suchen<input type="search" id="q" placeholder="Titel oder Autor:in"></label>
+    <div id="grid"></div>
+    <p style="margin-top:2rem"><button class="link" id="backup">Backup herunterladen</button></p>`;
+  const $grid = el.querySelector("#grid"), $q = el.querySelector("#q"), $count = el.querySelector("#count");
+  $q.oninput = () => render();
   bookForm(el.querySelector("#form"), { ctx, status: "gelesen", withMonth: true });
 
   const fail = () => ($grid.innerHTML = `<div class="card">Die Bibliothek konnte nicht geladen werden. <button class="link" onclick="location.reload()">Neu laden</button></div>`);
@@ -16,12 +19,15 @@ export function bibliothek(el, ctx) {
     if (!books) return ($grid.innerHTML = `<p class="mute">Lade …</p>`);
     // newest reading month first; within a month the most recently added/finished first; books without a month last
     const sorted = [...books].sort((a, b) => (b.readInMonth || "").localeCompare(a.readInMonth || "") || (b.readAt || b.createdAt || 0) - (a.readAt || a.createdAt || 0));
-    $grid.innerHTML = sorted.length
-      ? `<div class="grid">${sorted.map((b) => {
-          const r = ratings.filter((x) => x.bookId === b.id).map((x) => x.stars);
-          return `<a class="tile" href="#/buch/${b.id}">${cover(b)}<b>${esc(b.title)}</b><span class="mute">${esc(monthLabel(b.readInMonth)) || "ohne Datum"}<br>${stars(avg(r))} (${r.length}/${Object.keys(ctx.members()).length || 3})</span></a>`;
+    const q = $q.value.trim().toLowerCase();
+    const shown = sorted.filter((b) => !q || `${b.title} ${b.author}`.toLowerCase().includes(q));
+    $count.textContent = `${books.length} ${books.length === 1 ? "Buch" : "Bücher"}`;
+    $grid.innerHTML = shown.length
+      ? `<div class="grid">${shown.map((b) => {
+          const a = avg(ratings.filter((x) => x.bookId === b.id).map((x) => x.stars));
+          return `<a class="tile" href="#/buch/${b.id}"><div class="cw">${cover(b)}${a ? `<span class="badge">★ ${a.toLocaleString("de-DE")}</span>` : ""}</div><b>${esc(b.title)}</b><span class="mute">${esc(monthLabel(b.readInMonth)) || "ohne Datum"}</span></a>`;
         }).join("")}</div>`
-      : `<div class="card mute">Noch keine gelesenen Bücher.</div>`;
+      : `<section class="card empty"><img src="assets/logo-mark.png" alt=""><p><b>${q ? "Nichts gefunden." : "Noch keine gelesenen Bücher."}</b></p></section>`;
   }
 
   el.querySelector("#backup").onclick = async () => {

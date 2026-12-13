@@ -2,25 +2,30 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#f6efe3">
+  <meta name="theme-color" content="#f8d6d0">
   <title>Hardcover &amp; Heartbreaks</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/icon-180.png">
+  <link rel="preload" href="fonts/chango-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <header>
-    <span class="brand">Hardcover &amp; Heartbreaks</span>
-    <button id="logout" class="link" hidden>Abmelden</button>
+    <a class="logo" href="#/start" aria-label="Zur Startseite">
+      <img src="assets/logo-mark.png" alt="" width="52" height="33">
+      <span>Hardcover &amp; Heartbreaks</span>
+    </a>
+    <nav hidden aria-label="Hauptnavigation">
+      <a href="#/start" data-r="start"><span>Start</span></a>
+      <a href="#/lostopf" data-r="lostopf"><span>Lostopf</span></a>
+      <a href="#/bibliothek" data-r="bibliothek"><span>Bibliothek</span></a>
+    </nav>
+    <button id="logout" class="icon-btn" aria-label="Abmelden" hidden></button>
   </header>
   <main id="view"></main>
-  <nav hidden>
-    <a href="#/start" data-r="start">Start</a>
-    <a href="#/lostopf" data-r="lostopf">Lostopf</a>
-    <a href="#/bibliothek" data-r="bibliothek">Bibliothek</a>
-  </nav>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

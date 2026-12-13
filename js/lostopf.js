@@ -1,5 +1,5 @@
 import { db, collection, doc, query, where, onSnapshot, writeBatch, deleteDoc } from "./firebase.js";
-import { esc, cover, dot } from "./util.js";
+import { esc, cover, dot, icon } from "./util.js";
 import { bookForm } from "./bookform.js";
 
 const MAX_PER_PERSON = 5;
@@ -14,12 +14,15 @@ export function rand(n) {
 
 export function lostopf(el, ctx) {
   let books = [], last = null;
-  el.innerHTML = `<h1>Lostopf</h1><div id="top"></div><h2>Vorschlag einreichen</h2><div id="form"></div><div id="list"></div>`;
+  let shownAt; // last draw already animated on this device
+  el.innerHTML = `<h1><em>Lostopf</em></h1><div id="top"></div>
+    <details class="add"><summary>${icon("plus")} Vorschlag einreichen</summary><div id="form"></div></details>
+    <div id="list"></div>`;
   const $top = el.querySelector("#top"), $list = el.querySelector("#list");
   const byId = (id) => books.find((b) => b.id === id);
   const ref = (id) => doc(db, "books", id);
   const poolOf = () => books.filter((b) => b.status === "pool");
-  const row = (b, extra = "") => `<div class="card row">${cover(b)}<div class="grow"><b>${esc(b.title)}</b><br><span class="mute">${esc(b.author)}</span><br><span class="mute">${dot(ctx.who(b.proposedBy))}</span></div>${extra}</div>`;
+  const row = (b, extra = "") => `<div class="item">${cover(b)}<div class="grow"><b>${esc(b.title)}</b><span class="mute">${esc(b.author)}</span><br><span class="mute">${dot(ctx.who(b.proposedBy))}</span></div>${extra}</div>`;
 
   bookForm(el.querySelector("#form"), {
     ctx, status: "pool",
@@ -31,19 +34,21 @@ export function lostopf(el, ctx) {
     const arch = books.filter((b) => b.status === "archiv").sort((a, b) => (b.drawnAt || 0) - (a.drawnAt || 0));
     const lastBook = last && byId(last.bookId), lastWin = last?.winnerId && byId(last.winnerId);
 
+    const pop = last && last.at !== shownAt ? "pop" : "";
+    shownAt = last?.at;
     $top.innerHTML =
-      (win ? `<div class="card hl"><b>🎉 Das neue Buch</b>${row(win)}<div class="row"><button class="ghost" data-a="read">Als gelesen markieren</button><button class="link" data-a="back" data-id="${win.id}">Zurück in den Lostopf</button></div></div>` : "") +
-      (lastBook ? `<div class="card"><b>Zuletzt gezogen</b>${row(lastBook)}<p class="mute">Nicht geworden – ab ins Archiv.</p></div>` : "") +
-      (win ? "" : `<button class="big" data-a="draw" ${pool.length < 2 ? "disabled" : ""}>🎲 Nächstes Buch ziehen (${pool.length} im Topf)</button>`) +
+      (win ? `<section class="card hl ${pop}"><span class="tag">🎉 Das neue Buch</span>${row(win)}<div class="row wrap"><button data-a="read">Als gelesen markieren</button><button class="link" data-a="back" data-id="${win.id}">Zurück in den Lostopf</button></div></section>` : "") +
+      (lastBook ? `<section class="card ${pop}"><span class="tag">Zuletzt gezogen</span>${row(lastBook)}<p class="mute">Nicht geworden – ab ins Archiv.</p></section>` : "") +
+      (win ? "" : `<button class="draw" data-a="draw" ${pool.length < 2 ? "disabled" : ""}><span>${icon("dice")} Nächstes Buch ziehen</span><small>${pool.length} im Topf</small></button>`) +
       (pool.length < 2 && !win ? `<p class="mute">Für eine Ziehung braucht es mindestens 2 Vorschläge.</p>` : "") +
-      (last ? `<button class="link" data-a="undo">Letzte Ziehung rückgängig</button>` : "");
+      (last ? `<button class="link" data-a="undo">${icon("undo")} Letzte Ziehung rückgängig</button>` : "");
 
-    const counts = Object.entries(ctx.members()).map(([uid, m]) => `${dot(m)}: ${pool.filter((b) => b.proposedBy === uid).length}/${MAX_PER_PERSON}`).join(" &nbsp; ");
-    $list.innerHTML = `<h2>Im Lostopf (${pool.length})</h2><p class="mute">${counts}</p>` +
-      (pool.map((b) => row(b, b.proposedBy === ctx.me.uid ? `<button class="x" data-a="del" data-id="${b.id}" aria-label="Vorschlag löschen">×</button>` : "")).join("") || `<p class="mute">Noch leer.</p>`) +
+    const counts = Object.entries(ctx.members()).map(([uid, m]) => `<span class="chip">${dot(m)} ${pool.filter((b) => b.proposedBy === uid).length}/${MAX_PER_PERSON}</span>`).join("");
+    $list.innerHTML = `<h2>Im Lostopf (${pool.length})</h2><div class="chips">${counts}</div>` +
+      (pool.map((b) => row(b, b.proposedBy === ctx.me.uid ? `<button class="x" data-a="del" data-id="${b.id}" aria-label="Vorschlag löschen">${icon("trash")}</button>` : "")).join("") || `<p class="mute">Noch leer.</p>`) +
       `<h2>Archiv (${arch.length})</h2>` +
       (arch.length && !win ? `<button class="ghost" data-a="refill">Alle zurück in den Lostopf</button>` : "") +
-      arch.map((b) => row(b, `<button class="ghost" data-a="back" data-id="${b.id}">↩ Zurück</button>`)).join("");
+      arch.map((b) => row(b, `<button class="ghost" data-a="back" data-id="${b.id}" aria-label="Zurück in den Lostopf">${icon("undo")} Zurück</button>`)).join("");
   }
 
   const actions = {

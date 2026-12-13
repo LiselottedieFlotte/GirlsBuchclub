@@ -1,34 +1,39 @@
 import { db, doc, collection, onSnapshot, setDoc, updateDoc, deleteDoc } from "./firebase.js";
-import { esc, cover, dot, stars, avg, monthLabel } from "./util.js";
+import { esc, cover, avatar, stars, avg, monthLabel, icon } from "./util.js";
 import { fileToCover } from "./cover.js";
 
 export function buch(el, ctx, id) {
   let book = null, ratings = {}, filled = false;
-  el.innerHTML = `<p><a href="#/bibliothek">← Bibliothek</a></p><div id="head"></div>
+  el.innerHTML = `<p style="margin-top:1rem"><a href="#/bibliothek">← Bibliothek</a></p><div id="head"></div>
     <h2>Bewertungen</h2><div id="ratings"></div>
     <h2>Deine Bewertung</h2>
     <form class="card" id="mine">
-      <label>Sterne: <b id="val"></b><input type="range" name="stars" min="0.5" max="5" step="0.5" value="3" aria-label="Sterne"></label>
+      <div class="row"><span class="stars xl" id="pv"></span><b id="val"></b></div>
+      <label>Sterne (halbe Sterne sind möglich)<input type="range" name="stars" min="0.5" max="5" step="0.5" value="3"></label>
       <label>Review (optional)<textarea name="text" rows="4"></textarea></label>
-      <div class="row"><button>Bewertung speichern</button><button type="button" class="link" id="delRating" hidden>Meine Bewertung löschen</button></div><p class="msg" role="status"></p>
+      <div class="row wrap"><button>Bewertung speichern</button><button type="button" class="link" id="delRating" hidden>Meine Bewertung löschen</button></div><p class="msg" role="status"></p>
     </form>
-    <details><summary>Buch bearbeiten</summary>
+    <details class="more"><summary>Buch bearbeiten</summary>
       <label>Gelesen im Monat<input type="month" id="month"></label>
       <label>Cover ändern<input type="file" accept="image/*" id="file"></label>
-      <p><button type="button" class="ghost" id="delBook">Buch löschen</button></p></details>`;
+      <p><button type="button" class="ghost" id="delBook">${icon("trash")} Buch löschen</button></p></details>`;
   const $head = el.querySelector("#head"), $r = el.querySelector("#ratings"), f = el.querySelector("#mine"), val = el.querySelector("#val");
-  const show = () => (val.textContent = Number(f.elements.stars.value).toLocaleString("de-DE"));
+  const show = () => {
+    const v = Number(f.elements.stars.value);
+    val.textContent = v.toLocaleString("de-DE");
+    el.querySelector("#pv").style.setProperty("--v", v);
+  };
   f.elements.stars.oninput = show; show();
 
   function render() {
     if (!book) return;
     el.querySelector("#delRating").hidden = !ratings[ctx.me.uid];
     const all = Object.values(ratings).map((r) => r.stars);
-    $head.innerHTML = `<div class="row">${cover(book, "l")}<div class="grow"><h1>${esc(book.title)}</h1>${esc(book.author)}
-      <p class="mute">${book.readInMonth ? "gelesen " + esc(monthLabel(book.readInMonth)) + " · " : ""}Ø ${stars(avg(all))}</p></div></div>`;
+    $head.innerHTML = `<section class="card hl row"><div>${cover(book, "xl")}</div><div class="grow"><h1 style="font-size:1.45rem;margin:0 0 .3rem">${esc(book.title)}</h1><p>${esc(book.author)}</p>
+      <p class="mute">${book.readInMonth ? "gelesen im " + esc(monthLabel(book.readInMonth)) : "ohne Lesedatum"}</p><p>Ø ${stars(avg(all))}</p></div></section>`;
     $r.innerHTML = Object.entries(ctx.members()).map(([uid, m]) => {
       const r = ratings[uid];
-      return `<div class="card"><b>${dot(m)}</b> ${r ? stars(r.stars) : `<span class="mute">noch keine Bewertung</span>`}${r?.text ? `<p>${esc(r.text)}</p>` : ""}</div>`;
+      return `<div class="card"><div class="row">${avatar(m)}<b class="grow">${esc(m.name)}</b><span>${r ? stars(r.stars) : `<span class="mute">noch keine Bewertung</span>`}</span></div>${r?.text ? `<p>${esc(r.text)}</p>` : ""}</div>`;
     }).join("");
   }
 

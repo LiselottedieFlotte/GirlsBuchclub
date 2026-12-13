@@ -1,8 +1,8 @@
 import {
   auth, db, configured, onAuthStateChanged, signInWithEmailAndPassword, signOut,
-  doc, getDoc, setDoc, collection, getDocs,
+  doc, getDoc, setDoc, updateDoc, collection, getDocs,
 } from "./firebase.js";
-import { esc } from "./util.js";
+import { esc, icon } from "./util.js";
 import { start } from "./start.js";
 import { lostopf } from "./lostopf.js";
 import { bibliothek } from "./bibliothek.js";
@@ -10,7 +10,8 @@ import { buch } from "./buch.js";
 
 const $view = document.getElementById("view"), $nav = document.querySelector("nav"), $out = document.getElementById("logout");
 const routes = { start, lostopf, bibliothek, buch };
-const COLORS = ["#9c2f3f", "#2f6f6a", "#c08a2e"];
+const COLORS = ["#df81ba", "#57b4a9", "#efda54"]; // club CI: pink, teal, yellow
+const NAV_ICONS = { start: "home", lostopf: "dice", bibliothek: "books" };
 let ctx = null, cleanup = null;
 
 function route() {
@@ -22,11 +23,12 @@ function route() {
   $nav.querySelectorAll("a").forEach((a) => a.classList.toggle("on", a.dataset.r === nav));
   window.scrollTo(0, 0);
   $view.innerHTML = "";
+  $view.classList.remove("in"); void $view.offsetWidth; $view.classList.add("in");
   cleanup = view($view, ctx, arg);
 }
 
 function loginScreen() {
-  $view.innerHTML = `<h1>Willkommen 📚</h1><form class="card">
+  $view.innerHTML = `<div class="login"><img src="assets/logo-full.png" alt="Hardcover &amp; Heartbreaks"><h1>Willkommen</h1></div><form class="card">
     <label>E-Mail<input type="email" name="email" autocomplete="username" required></label>
     <label>Passwort<input type="password" name="pw" autocomplete="current-password" required></label>
     <button>Anmelden</button><p class="msg" role="alert"></p></form>`;
@@ -45,7 +47,7 @@ async function ensureMember(user) {
   if (snap.exists()) return snap.data();
   const count = (await getDocs(collection(db, "members"))).size;
   return new Promise((resolve) => {
-    $view.innerHTML = `<h1>Wie heißt du?</h1><form class="card"><label>Name<input name="n" required maxlength="30"></label><button>Weiter</button></form>`;
+    $view.innerHTML = `<h1><em>Wie heißt du?</em></h1><form class="card"><label>Name<input name="n" required maxlength="30"></label><button>Weiter</button></form>`;
     $view.querySelector("form").onsubmit = async (e) => {
       e.preventDefault();
       const m = { name: e.target.elements.n.value.trim(), color: COLORS[count % COLORS.length] };
@@ -59,8 +61,17 @@ async function boot(user) {
   const me = { uid: user.uid, ...(await ensureMember(user)) };
   let members = {};
   (await getDocs(collection(db, "members"))).forEach((d) => (members[d.id] = d.data()));
+  // Move members created with the old palette over to the CI colors (each person fixes their own entry).
+  if (!COLORS.includes(me.color)) {
+    const used = Object.entries(members).filter(([uid]) => uid !== me.uid).map(([, m]) => m.color);
+    me.color = COLORS.find((c) => !used.includes(c)) || COLORS[0];
+    members[me.uid] = { ...members[me.uid], color: me.color };
+    updateDoc(doc(db, "members", me.uid), { color: me.color }).catch(() => {});
+  }
   ctx = { me, members: () => members, who: (uid) => members[uid] };
   $nav.hidden = $out.hidden = false;
+  $nav.querySelectorAll("a").forEach((a) => a.querySelector(".i") || a.insertAdjacentHTML("afterbegin", icon(NAV_ICONS[a.dataset.r])));
+  $out.innerHTML = icon("logout");
   route();
 }
 
