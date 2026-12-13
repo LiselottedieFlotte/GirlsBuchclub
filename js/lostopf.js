@@ -1,4 +1,4 @@
-import { db, collection, doc, query, where, onSnapshot, writeBatch, deleteDoc } from "./firebase.js";
+import { db, collection, doc, query, where, onSnapshot, writeBatch } from "./firebase.js";
 import { esc, cover, dot, icon } from "./util.js";
 import { bookForm } from "./bookform.js";
 
@@ -50,7 +50,7 @@ export function lostopf(el, ctx) {
       (pool.map((b) => row(b, b.proposedBy === ctx.me.uid ? `<button class="x" data-a="del" data-id="${b.id}" aria-label="Vorschlag löschen">${icon("trash")}</button>` : "")).join("") || `<p class="mute">Noch leer.</p>`) +
       `<details class="more" id="arch" ${archOpen ? "open" : ""}><summary>Archiv (${arch.length})</summary>` +
       (arch.length ? (win ? "" : `<button class="ghost" data-a="refill">Alle zurück in den Lostopf</button>`) +
-        arch.map((b) => row(b, `<button class="ghost" data-a="back" data-id="${b.id}" aria-label="Zurück in den Lostopf">${icon("undo")} Zurück</button>`)).join("")
+        arch.map((b) => row(b, `<button class="ghost" data-a="back" data-id="${b.id}" aria-label="Zurück in den Lostopf">${icon("undo")} Zurück</button><button class="x" data-a="del" data-id="${b.id}" aria-label="Buch löschen">${icon("trash")}</button>`)).join("")
         : `<p class="mute">Noch nichts im Archiv.</p>`) + `</details>`;
     $list.querySelector("#arch").ontoggle = (e) => (archOpen = e.target.open);
   }
@@ -98,7 +98,12 @@ export function lostopf(el, ctx) {
       await batch.commit();
     },
     async del(id) {
-      if (confirm("Vorschlag löschen?")) await deleteDoc(ref(id));
+      const b = byId(id);
+      if (!b || !confirm(`„${b.title}“ löschen?`)) return;
+      const batch = writeBatch(db);
+      batch.delete(ref(id));
+      if (last && (last.bookId === id || last.winnerId === id)) batch.delete(doc(db, "meta", "lastDraw")); // keeps "undo" consistent
+      await batch.commit();
     },
   };
   // Listen on the per-visit child nodes (not on the shared #view), so handlers never pile up across navigations.
