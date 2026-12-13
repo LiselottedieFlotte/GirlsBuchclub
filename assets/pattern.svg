@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="560" viewBox="0 0 560 560" fill="none" stroke="#eebab5" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <g id="book"><path d="M-70-30Q-35-46 0-26Q35-46 70-30V36Q35 20 0 41Q-35 20-70 36Z"/><path d="M0-26V41M-52-14Q-34-20-18-12M-52 2Q-34-4-18 4M52-14Q34-20 18-12M52 2Q34-4 18 4"/></g>
+    <g id="heart"><path d="M0 34C-66-10-44-62 0-28C44-62 66-10 0 34Z"/></g>
+    <g id="broken"><path d="M0 34C-66-10-44-62 0-28C44-62 66-10 0 34Z"/><path d="M0-28L-12-8L8 4L-8 20L0 34"/></g>
+    <g id="stack"><rect x="-62" y="12" width="124" height="26" rx="6"/><rect x="-50" y="-14" width="104" height="26" rx="6" transform="rotate(-3)"/><rect x="-56" y="-40" width="100" height="26" rx="6" transform="rotate(4 0 -27)"/><path d="M-44 25H-24M-34-1H-14M-38-27H-18"/></g>
+    <g id="spark"><path d="M0-32Q4-4 32 0Q4 4 0 32Q-4 4-32 0Q-4-4 0-32Z"/></g>
+    <g id="cup"><path d="M-34-14H34V16Q34 44 0 44Q-34 44-34 16Z"/><path d="M34-4Q56-4 53 14Q50 28 30 26"/><path d="M-14-30Q-24-40-14-52M6-30Q-4-40 6-52"/></g>
+    <g id="mark"><path d="M-20-44H20V44L0 26L-20 44Z"/><path d="M-8-26H8"/></g>
+  </defs>
+  <use href="#book" transform="translate(110 100) rotate(-8) scale(1.25)"/>
+  <use href="#heart" transform="translate(385 75) rotate(10) scale(1.05)"/>
+  <use href="#spark" transform="translate(505 215) scale(1.1)"/>
+  <use href="#spark" transform="translate(255 38) scale(.5)"/>
+  <use href="#stack" transform="translate(300 270) rotate(4) scale(1.15)"/>
+  <use href="#cup" transform="translate(85 345) rotate(-6) scale(1.2)"/>
+  <use href="#mark" transform="translate(478 415) rotate(12) scale(1.1)"/>
+  <use href="#broken" transform="translate(205 485) rotate(-10) scale(1.2)"/>
+  <use href="#spark" transform="translate(40 520) scale(.45)"/>
+  <use href="#heart" transform="translate(375 480) rotate(-8) scale(.45)"/>
+  <circle cx="180" cy="215" r="5"/><circle cx="455" cy="315" r="4"/><circle cx="25" cy="215" r="4"/><circle cx="540" cy="520" r="5"/>
+</svg>

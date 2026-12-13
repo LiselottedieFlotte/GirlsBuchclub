@@ -10,14 +10,9 @@
 }
 * { box-sizing: border-box; }
 
-/* Faint illustrations from the CI artwork, behind everything. */
-body::before, body::after { content: ""; position: fixed; z-index: -1; pointer-events: none; background: no-repeat center / contain; opacity: .5; }
-body::before { background-image: url(../assets/deco-top.png); top: 78px; right: -40px; width: 190px; height: 115px; }
-body::after { background-image: url(../assets/deco-bottom.png); left: -50px; bottom: calc(var(--nav) + 6px); width: 190px; height: 174px; }
-@media (min-width: 760px) {
-  body::before { right: 2vw; top: 90px; width: 300px; height: 181px; }
-  body::after { left: 2vw; bottom: 16px; width: 300px; height: 274px; }
-}
+/* Faint line-art doodles (books, hearts) as a tiled wallpaper. */
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: url(../assets/pattern.svg) 0 0 / 440px; }
+@media (min-width: 760px) { body::before { background-size: 620px; } }
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; background: var(--bg); color: var(--ink);

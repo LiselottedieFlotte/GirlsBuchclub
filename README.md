@@ -2,7 +2,7 @@
 
 Private Seite für Alicia, Theresa und Lisa: nächstes Treffen (mit Kalender-Export), Lostopf für Buchvorschläge, Bibliothek mit Covern und Bewertungen.
 
-Live (nach dem Einrichten): https://liselottedieflotte.github.io/GirlsBuchclus/
+Live (nach dem Einrichten): https://liselottedieflotte.github.io/GirlsBuchclub/
 
 ## Einrichten
 
