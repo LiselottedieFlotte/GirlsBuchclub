@@ -1,0 +1,36 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Only the three club members. Replace the placeholders with their login e-mails.
+    function ok() {
+      return request.auth != null
+        && request.auth.token.email in [
+          'ALICIA@BEISPIEL.DE',
+          'THERESA@BEISPIEL.DE',
+          'LISA@BEISPIEL.DE'
+        ];
+    }
+
+    match /members/{uid} {
+      allow read: if ok();
+      allow write: if ok() && request.auth.uid == uid;
+    }
+
+    match /books/{bookId} {
+      allow read, write: if ok();
+      match /ratings/{uid} {
+        allow read: if ok();
+        allow write: if ok() && request.auth.uid == uid;   // everybody edits only their own rating
+      }
+    }
+
+    // Library overview reads all ratings at once (collection group query).
+    match /{path=**}/ratings/{uid} {
+      allow read: if ok();
+    }
+
+    match /meeting/{doc} { allow read, write: if ok(); }
+    match /meta/{doc}    { allow read, write: if ok(); }
+  }
+}
