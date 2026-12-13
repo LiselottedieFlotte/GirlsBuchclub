@@ -25,7 +25,7 @@ export function bibliothek(el, ctx) {
     $grid.innerHTML = shown.length
       ? `<div class="grid">${shown.map((b) => {
           const a = avg(ratings.filter((x) => x.bookId === b.id).map((x) => x.stars));
-          return `<a class="tile" href="#/buch/${b.id}"><div class="cw">${cover(b)}${a ? `<span class="badge">★ ${a.toLocaleString("de-DE")}</span>` : ""}</div><b>${esc(b.title)}</b><span class="mute">${esc(readLabel(b)) || "ohne Datum"}</span></a>`;
+          return `<a class="tile" href="#/buch/${b.id}"><div class="cw">${cover(b)}${a ? `<span class="badge">♥ ${a.toLocaleString("de-DE")}</span>` : ""}</div><b>${esc(b.title)}</b><span class="mute">${esc(readLabel(b)) || "ohne Datum"}</span></a>`;
         }).join("")}</div>`
       : `<section class="card empty"><img src="assets/logo-mark.png" alt=""><p><b>${q ? "Nichts gefunden." : "Noch keine gelesenen Bücher."}</b></p></section>`;
   }

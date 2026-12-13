@@ -9,6 +9,15 @@
   --r: 18px; --nav: 68px;
 }
 * { box-sizing: border-box; }
+
+/* Faint illustrations from the CI artwork, behind everything. */
+body::before, body::after { content: ""; position: fixed; z-index: -1; pointer-events: none; background: no-repeat center / contain; opacity: .5; }
+body::before { background-image: url(../assets/deco-top.png); top: 78px; right: -40px; width: 190px; height: 115px; }
+body::after { background-image: url(../assets/deco-bottom.png); left: -50px; bottom: calc(var(--nav) + 6px); width: 190px; height: 174px; }
+@media (min-width: 760px) {
+  body::before { right: 2vw; top: 90px; width: 300px; height: 181px; }
+  body::after { left: 2vw; bottom: 16px; width: 300px; height: 274px; }
+}
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; background: var(--bg); color: var(--ink);
@@ -122,7 +131,7 @@ details.add[open] > summary { background: var(--teal); }
 details.add > div { margin-top: .8rem; }
 details.more > summary { cursor: pointer; font-weight: 800; color: var(--pinkd); padding: .5rem 0; }
 
-/* ---------- People, covers, stars ---------- */
+/* ---------- People, covers, hearts ---------- */
 .chips { display: flex; flex-wrap: wrap; gap: .4rem; margin: .4rem 0 .8rem; }
 .chip { padding: .15rem .7rem; background: var(--card); border: 2px solid var(--ink); border-radius: 999px; font-size: .85rem; font-weight: 800; }
 
@@ -131,12 +140,11 @@ details.more > summary { cursor: pointer; font-weight: 800; color: var(--pinkd);
 .cover.xl { width: 116px; height: 174px; box-shadow: 4px 4px 0 var(--ink); transform: rotate(-3deg); }
 .ph { display: flex; align-items: center; justify-content: center; font-size: 1.6rem; background: var(--yellow); }
 
-.stars { --v: 0; display: inline-block; font-size: 1.1em; line-height: 1; letter-spacing: .06em; }
-.stars::before {
-  content: "★★★★★"; color: transparent; -webkit-background-clip: text; background-clip: text;
-  background-image: linear-gradient(90deg, var(--orange) calc(var(--v) * 20%), #e4cdc9 0);
-}
-.stars.xl { font-size: 2rem; }
+.hearts { --v: 0; position: relative; display: inline-block; vertical-align: middle; font-size: 1rem; width: 7.25em; height: 1.3em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 29 26'%3E%3Cpath d='M14.5 23.5S3 16.5 3 9.2A6.2 6.2 0 0 1 14.5 6.6 6.2 6.2 0 0 1 26 9.2c0 7.300-11.500 14.300-11.500 14.300z' fill='%23f3e4de' stroke='%232a1b2e' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") 0 0 / 1.45em 1.3em repeat-x; }
+.hearts i { position: absolute; inset: 0 auto 0 0; width: calc(var(--v) * 20%);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 29 26'%3E%3Cpath d='M14.5 23.5S3 16.5 3 9.2A6.2 6.2 0 0 1 14.5 6.6 6.2 6.2 0 0 1 26 9.2c0 7.300-11.500 14.300-11.500 14.300z' fill='%23df81ba' stroke='%232a1b2e' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") 0 0 / 1.45em 1.3em repeat-x; }
+.hearts.xl { font-size: 1.7rem; }
 
 .item { display: flex; gap: .8rem; align-items: center; padding: .7rem; margin: .5rem 0; background: var(--card); border: 2px solid var(--ink); border-radius: 14px; }
 .hl .item { background: var(--card); }

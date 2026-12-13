@@ -42,9 +42,10 @@ export const readLabel = (b) => {
   return /^\d{4}-\d{2}$/.test(t) ? monthLabel(t) : t;
 };
 
-// Stars as a graphic (half stars exact, see .stars in the CSS) plus the number.
+// Rating as five hearts (half hearts exact, see .hearts in the CSS) plus the number.
+// The stored field is still called "stars" so existing ratings keep working.
 export const stars = (v, cls = "") =>
-  v ? `<span class="stars ${cls}" style="--v:${v}" role="img" aria-label="${v} von 5 Sternen"></span> <b>${v.toLocaleString("de-DE")}</b>` : `<span class="mute">noch keine</span>`;
+  v ? `<span class="hearts ${cls}" style="--v:${v}" role="img" aria-label="${v} von 5 Herzen"><i></i></span> <b>${v.toLocaleString("de-DE")}</b>` : `<span class="mute">noch keine</span>`;
 
 export const avg = (arr) => (arr.length ? Math.round((arr.reduce((a, b) => a + b, 0) / arr.length) * 10) / 10 : null);
 

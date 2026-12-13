@@ -19,8 +19,8 @@ export function buch(el, ctx, id) {
     <h2>Bewertungen</h2><div id="ratings"></div>
     <form class="card" id="rate" hidden>
       <h3>Deine Bewertung</h3>
-      <div class="row"><span class="stars xl" id="pv"></span><b id="val"></b></div>
-      <label>Sterne (halbe Sterne sind möglich)<input type="range" name="stars" min="0.5" max="5" step="0.5" value="3"></label>
+      <div class="row"><span class="hearts xl" id="pv"><i></i></span><b id="val"></b></div>
+      <label>Herzen (halbe Herzen sind möglich)<input type="range" name="stars" min="0.5" max="5" step="0.5" value="3"></label>
       <label>Review (optional)<textarea name="text" rows="4"></textarea></label>
       <div class="row wrap"><button>Speichern</button><button type="button" class="ghost" data-x>Abbrechen</button></div>
       <p class="msg" role="status"></p>
@@ -42,13 +42,14 @@ export function buch(el, ctx, id) {
       <div class="grow"><h1 style="font-size:1.45rem;margin:0 0 .3rem;padding-right:2.4rem">${esc(book.title)}</h1><p>${esc(book.author)}</p>
       <p class="mute">${readLabel(book) ? "gelesen im " + esc(readLabel(book)) : "ohne Lesedatum"}</p><p>Ø ${stars(avg(all))}</p></div>
       <button class="icon-btn edit-btn" data-a="editBook" aria-label="Buch bearbeiten">${icon("pencil")}</button></section>`;
-    $r.innerHTML = Object.entries(ctx.members()).map(([uid, m]) => {
-      const r = ratings[uid], mine = uid === ctx.me.uid;
-      const tools = !mine ? "" : r
-        ? `<button class="x" data-a="editRating" aria-label="Bewertung bearbeiten">${icon("pencil")}</button><button class="x" data-a="delRating" aria-label="Bewertung löschen">${icon("trash")}</button>`
-        : `<button class="ghost" data-a="editRating">${icon("plus")} Bewerten</button>`;
-      return `<div class="card"><div class="row wrap"><b class="grow" style="min-width:4.5rem">${esc(m.name)}</b><span class="nowrap">${r ? stars(r.stars) : `<span class="mute">noch keine Bewertung</span>`}</span>${tools ? `<span class="nowrap" style="margin-left:auto">${tools}</span>` : ""}</div>${r?.text ? `<p>${esc(r.text)}</p>` : ""}</div>`;
-    }).join("");
+    const rated = Object.entries(ctx.members()).filter(([uid]) => ratings[uid]);
+    $r.innerHTML = (rated.length ? rated.map(([uid, m]) => {
+      const r = ratings[uid];
+      const tools = uid !== ctx.me.uid ? ""
+        : `<button class="x" data-a="editRating" aria-label="Bewertung bearbeiten">${icon("pencil")}</button><button class="x" data-a="delRating" aria-label="Bewertung löschen">${icon("trash")}</button>`;
+      return `<div class="card"><div class="row wrap"><b class="grow" style="min-width:4.5rem">${esc(m.name)}</b><span class="nowrap">${stars(r.stars)}</span>${tools ? `<span class="nowrap" style="margin-left:auto">${tools}</span>` : ""}</div>${r.text ? `<p>${esc(r.text)}</p>` : ""}</div>`;
+    }).join("") : `<p class="mute">Noch keine Bewertungen.</p>`)
+      + (ratings[ctx.me.uid] ? "" : `<p><button class="ghost" data-a="editRating">${icon("plus")} Bewertung abgeben</button></p>`);
   }
 
   const actions = {

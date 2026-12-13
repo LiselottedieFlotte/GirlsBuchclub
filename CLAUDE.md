@@ -1,6 +1,6 @@
 # Buchclub "Hardcover & Heartbreaks"
 
-Private web app for a 3-person book club (Alicia, Theresa, Lisa): next meeting + calendar export, Lostopf (random draw of book proposals), library with covers and half-star ratings. Full concept: project doc `konzept-buchclub-webseite` in the claude.ai project "Hardcover & Heartbreakes".
+Private web app for a 3-person book club (Alicia, Theresa, Lisa): next meeting + calendar export, Lostopf (random draw of book proposals), library with covers and half-heart ratings (1-5). Full concept: project doc `konzept-buchclub-webseite` in the claude.ai project "Hardcover & Heartbreakes".
 
 ## Rules
 - UI language: German ("du"). Code and comments: English.
