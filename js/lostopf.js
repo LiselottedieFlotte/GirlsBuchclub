@@ -32,7 +32,7 @@ export function lostopf(el, ctx) {
     const lastBook = last && byId(last.bookId), lastWin = last?.winnerId && byId(last.winnerId);
 
     $top.innerHTML =
-      (win ? `<div class="card hl"><b>🎉 Das neue Buch</b>${row(win)}<button class="ghost" data-a="read">Als gelesen markieren</button></div>` : "") +
+      (win ? `<div class="card hl"><b>🎉 Das neue Buch</b>${row(win)}<div class="row"><button class="ghost" data-a="read">Als gelesen markieren</button><button class="link" data-a="back" data-id="${win.id}">Zurück in den Lostopf</button></div></div>` : "") +
       (lastBook ? `<div class="card"><b>Zuletzt gezogen</b>${row(lastBook)}<p class="mute">Nicht geworden – ab ins Archiv.</p></div>` : "") +
       (win ? "" : `<button class="big" data-a="draw" ${pool.length < 2 ? "disabled" : ""}>🎲 Nächstes Buch ziehen (${pool.length} im Topf)</button>`) +
       (pool.length < 2 && !win ? `<p class="mute">Für eine Ziehung braucht es mindestens 2 Vorschläge.</p>` : "") +
@@ -85,7 +85,7 @@ export function lostopf(el, ctx) {
     async back(id) {
       const batch = writeBatch(db);
       batch.update(ref(id), { status: "pool" });
-      if (last?.bookId === id) batch.delete(doc(db, "meta", "lastDraw")); // keeps "undo" consistent
+      if (last && (last.bookId === id || last.winnerId === id)) batch.delete(doc(db, "meta", "lastDraw")); // keeps "undo" consistent
       await batch.commit();
     },
     async del(id) {

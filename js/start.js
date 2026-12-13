@@ -47,6 +47,7 @@ export function start(el, ctx) {
       try {
         await setDoc(doc(db, "meeting", "next"), { date: fe.date.value, location: fe.location.value.trim(), notes: fe.notes.value.trim(), updatedBy: ctx.me.uid });
         editing = false;
+        draw();
       } catch { f.querySelector(".msg").textContent = "Speichern hat nicht geklappt. Bist du online?"; }
     };
   }

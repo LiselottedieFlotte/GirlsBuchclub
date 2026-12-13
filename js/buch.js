@@ -1,4 +1,4 @@
-import { db, doc, collection, onSnapshot, setDoc, updateDoc } from "./firebase.js";
+import { db, doc, collection, onSnapshot, setDoc, updateDoc, deleteDoc } from "./firebase.js";
 import { esc, cover, dot, stars, avg, monthLabel } from "./util.js";
 import { fileToCover } from "./cover.js";
 
@@ -10,17 +10,19 @@ export function buch(el, ctx, id) {
     <form class="card" id="mine">
       <label>Sterne: <b id="val"></b><input type="range" name="stars" min="0.5" max="5" step="0.5" value="3" aria-label="Sterne"></label>
       <label>Review (optional)<textarea name="text" rows="4"></textarea></label>
-      <button>Speichern</button><p class="msg" role="status"></p>
+      <div class="row"><button>Bewertung speichern</button><button type="button" class="link" id="delRating" hidden>Meine Bewertung löschen</button></div><p class="msg" role="status"></p>
     </form>
     <details><summary>Buch bearbeiten</summary>
       <label>Gelesen im Monat<input type="month" id="month"></label>
-      <label>Cover ändern<input type="file" accept="image/*" id="file"></label></details>`;
+      <label>Cover ändern<input type="file" accept="image/*" id="file"></label>
+      <p><button type="button" class="ghost" id="delBook">Buch löschen</button></p></details>`;
   const $head = el.querySelector("#head"), $r = el.querySelector("#ratings"), f = el.querySelector("#mine"), val = el.querySelector("#val");
   const show = () => (val.textContent = Number(f.elements.stars.value).toLocaleString("de-DE"));
   f.elements.stars.oninput = show; show();
 
   function render() {
     if (!book) return;
+    el.querySelector("#delRating").hidden = !ratings[ctx.me.uid];
     const all = Object.values(ratings).map((r) => r.stars);
     $head.innerHTML = `<div class="row">${cover(book, "l")}<div class="grow"><h1>${esc(book.title)}</h1>${esc(book.author)}
       <p class="mute">${book.readInMonth ? "gelesen " + esc(monthLabel(book.readInMonth)) + " · " : ""}Ø ${stars(avg(all))}</p></div></div>`;
@@ -36,6 +38,25 @@ export function buch(el, ctx, id) {
       await setDoc(doc(db, "books", id, "ratings", ctx.me.uid), { stars: Number(f.elements.stars.value), text: f.elements.text.value.trim(), updatedAt: Date.now() });
       f.querySelector(".msg").textContent = "Gespeichert ✓";
     } catch { f.querySelector(".msg").textContent = "Speichern hat nicht geklappt. Bist du online?"; }
+  };
+
+  el.querySelector("#delRating").onclick = async () => {
+    if (!confirm("Deine Bewertung löschen?")) return;
+    try {
+      await deleteDoc(doc(db, "books", id, "ratings", ctx.me.uid));
+      f.elements.stars.value = 3; f.elements.text.value = ""; show();
+      f.querySelector(".msg").textContent = "Gelöscht ✓";
+    } catch { f.querySelector(".msg").textContent = "Löschen hat nicht geklappt. Bist du online?"; }
+  };
+
+  el.querySelector("#delBook").onclick = async () => {
+    if (!book || !confirm(`„${book.title}“ wirklich löschen? Das lässt sich nicht rückgängig machen.`)) return;
+    try {
+      // Rules only let you delete your own rating; the others' ratings stay behind invisibly.
+      if (ratings[ctx.me.uid]) await deleteDoc(doc(db, "books", id, "ratings", ctx.me.uid));
+      await deleteDoc(doc(db, "books", id));
+      location.hash = "#/bibliothek";
+    } catch { alert("Löschen hat nicht geklappt. Bist du online?"); }
   };
 
   el.querySelector("#month").onchange = (e) =>
