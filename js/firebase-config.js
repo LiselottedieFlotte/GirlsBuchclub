@@ -1,8 +1,7 @@
-// Paste the web-app config from the Firebase console (Project settings > Your apps > Web app).
-// It is public by design; access is protected by login + firestore.rules.
+// Web-app config from the Firebase console. Public by design; access is protected by login + firestore.rules.
 export const firebaseConfig = {
-  apiKey: "DEIN_API_KEY",
-  authDomain: "DEIN_PROJEKT.firebaseapp.com",
-  projectId: "DEIN_PROJEKT",
-  appId: "DEIN_APP_ID",
+  apiKey: "AIzaSyCaro9iwkftiKJ0bizaeC3ddGd1QP__oA4",
+  authDomain: "buchclub-f30e1.firebaseapp.com",
+  projectId: "buchclub-f30e1",
+  appId: "1:395257948557:web:d6dbbffe216afd899335c4",
 };
