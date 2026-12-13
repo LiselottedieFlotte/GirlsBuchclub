@@ -12,10 +12,28 @@ export function rand(n) {
   return x % n;
 }
 
+// Purely visual (the draw is already decided): covers fly into a pot, it shakes, the drawn book is spat out. Tap to skip.
+function spin(pool, pick) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return { stop() {} };
+  const fly = [pick, ...pool.filter((b) => b.id !== pick.id).sort(() => Math.random() - 0.5)].slice(0, 8);
+  const o = document.createElement("div");
+  o.id = "spin";
+  o.setAttribute("role", "status");
+  o.innerHTML = `<div class="spin-stage">${fly.map((b, i) => `<div class="fly" style="--d:${i * 0.1}s;--sx:${(i % 2 ? 1 : -1) * (50 + (i * 37) % 110)}px;--r:${((i * 47) % 80) - 40}deg">${cover(b)}</div>`).join("")}` +
+    `<div class="pot"><span>♥</span></div><div class="fly out">${cover(pick)}</div>` +
+    `<p class="say"><span class="a">Es wird gezogen …</span><span class="b">Nicht geworden: <b>${esc(pick.title)}</b></span></p></div>`;
+  const stop = () => { clearTimeout(t); o.remove(); };
+  const t = setTimeout(stop, 5400);
+  o.onclick = stop;
+  document.body.append(o);
+  return { stop };
+}
+
 export function lostopf(el, ctx) {
   let books = [], last = null;
   let shownAt; // last draw already animated on this device
   let wish = []; // my personal wish list (for the heart buttons)
+  let spinner; // running draw animation
   let archOpen = false; // keeps the archive folded/unfolded across live updates
   el.innerHTML = `<h1><em>Lostopf</em></h1><div id="top"></div>
     <details class="add"><summary>${icon("plus")} Vorschlag einreichen</summary><div id="form"></div></details>
@@ -77,7 +95,9 @@ export function lostopf(el, ctx) {
       batch.update(ref(pick.id), { status: "archiv", drawnAt: Date.now() });
       if (winnerId) batch.update(ref(winnerId), { status: "naechstes" });
       batch.set(doc(db, "meta", "lastDraw"), { bookId: pick.id, winnerId, by: ctx.me.uid, at: Date.now() });
-      await batch.commit();
+      spinner?.stop();
+      spinner = spin(pool, pick);
+      try { await batch.commit(); } catch (e) { spinner.stop(); throw e; }
     },
     async undo() {
       if (!last || !confirm("Letzte Ziehung rückgängig machen?")) return;
@@ -128,5 +148,5 @@ export function lostopf(el, ctx) {
     onSnapshot(collection(db, "members", ctx.me.uid, "wishlist"), (s) => { wish = s.docs.map((d) => ({ id: d.id, ...d.data() })); render(); }),
     onSnapshot(doc(db, "meta", "lastDraw"), (s) => { last = s.data() || null; render(); }),
   ];
-  return () => subs.forEach((u) => u());
+  return () => { subs.forEach((u) => u()); spinner?.stop(); };
 }
