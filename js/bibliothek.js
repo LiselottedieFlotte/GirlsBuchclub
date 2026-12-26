@@ -1,9 +1,10 @@
 import { db, collection, collectionGroup, query, where, onSnapshot, getDocs } from "./firebase.js";
 import { esc, cover, avg, download, readLabel, parseMonth, icon } from "./util.js";
 import { bookForm } from "./bookform.js";
+import { fillInfo } from "./cover.js";
 
 export function bibliothek(el, ctx) {
-  let books = null, ratings = []; // books === null: still loading
+  let books = null, ratings = [], filling = false, left = false; // books === null: still loading
   el.innerHTML = `<div class="titlebar"><h1><em>Bibliothek</em></h1><span class="count" id="count"></span></div>
     <details class="add"><summary>${icon("plus")} Gelesenes Buch hinzufügen</summary><div id="form"></div></details>
     <label style="margin-top:1rem">Suchen<input type="search" id="q" placeholder="Titel oder Autor:in"></label>
@@ -25,9 +26,21 @@ export function bibliothek(el, ctx) {
     $grid.innerHTML = shown.length
       ? `<div class="grid">${shown.map((b) => {
           const a = avg(ratings.filter((x) => x.bookId === b.id).map((x) => x.stars));
-          return `<a class="tile" href="#/buch/${b.id}"><div class="cw">${cover(b)}${a ? `<span class="badge">♥ ${a.toLocaleString("de-DE")}</span>` : ""}</div><b>${esc(b.title)}</b><span class="mute">${esc(readLabel(b)) || "ohne Datum"}</span></a>`;
+          return `<a class="tile" href="#/buch/${b.id}"><div class="cw">${cover(b)}${a ? `<span class="badge">♥ ${a.toLocaleString("de-DE")}</span>` : ""}</div><b>${esc(b.title)}</b><span class="mute">${esc(readLabel(b)) || "ohne Datum"}${b.pages ? `<br>${b.pages} Seiten` : ""}</span></a>`;
         }).join("")}</div>`
       : `<section class="card empty"><img src="assets/logo-mark.png" alt=""><p><b>${q ? "Nichts gefunden." : "Noch keine gelesenen Bücher."}</b></p></section>`;
+  }
+
+  // Books without info yet are filled in one after the other, gently, while the library is open.
+  async function fillMissing() {
+    if (filling) return;
+    filling = true;
+    for (const b of books.filter((x) => !x.infoTried)) {
+      if (left) break;
+      await fillInfo(b.id, b).catch(() => {});
+      await new Promise((r) => setTimeout(r, 300));
+    }
+    filling = false;
   }
 
   el.querySelector("#backup").onclick = async () => {
@@ -39,9 +52,9 @@ export function bibliothek(el, ctx) {
   };
 
   const subs = [
-    onSnapshot(query(collection(db, "books"), where("status", "==", "gelesen")), (s) => { books = s.docs.map((d) => ({ id: d.id, ...d.data() })); render(); }, fail),
+    onSnapshot(query(collection(db, "books"), where("status", "==", "gelesen")), (s) => { books = s.docs.map((d) => ({ id: d.id, ...d.data() })); render(); fillMissing(); }, fail),
     onSnapshot(collectionGroup(db, "ratings"), (s) => { ratings = s.docs.map((d) => ({ bookId: d.ref.parent.parent.id, ...d.data() })); render(); }, () => {}),
   ];
   render();
-  return () => subs.forEach((u) => u());
+  return () => { left = true; subs.forEach((u) => u()); };
 }
