@@ -6,6 +6,31 @@
 // book document, because Firebase Storage is not free for new projects.
 import { firebaseConfig } from "./firebase-config.js";
 
+// Publisher blurb -> plain text, max ~350 characters, cut at a sentence or word boundary.
+function shorten(html) {
+  const t = (new DOMParser().parseFromString((html || "").replace(/<\/p>|<br\s*\/?>/gi, " "), "text/html").body.textContent || "").replace(/\s+/g, " ").trim();
+  if (t.length <= 350) return t;
+  const cut = t.slice(0, 350), dot = cut.lastIndexOf(". ");
+  return dot > 150 ? cut.slice(0, dot + 1) : cut.slice(0, cut.lastIndexOf(" ")) + " …";
+}
+
+// Short summary from Google Books (needs the key). Returns "" if nothing trustworthy is found.
+export async function fetchSummary(title, author) {
+  if (!firebaseConfig.booksApiKey || !title) return "";
+  const norm = (x) => (x || "").toLowerCase().replace(/[^a-z0-9äöüß]/g, "");
+  const want = norm(title);
+  for (const lang of ["&langRestrict=de", ""]) {
+    const q = `intitle:${title}` + (author ? ` inauthor:${author}` : "");
+    const r = await fetch("https://www.googleapis.com/books/v1/volumes?maxResults=5&printType=books" + lang + "&key=" + firebaseConfig.booksApiKey + "&q=" + encodeURIComponent(q));
+    if (!r.ok) throw new Error("google");
+    for (const i of (await r.json()).items || []) {
+      const found = norm(i.volumeInfo.title);
+      if (i.volumeInfo.description && found && (found.includes(want) || want.includes(found))) return shorten(i.volumeInfo.description);
+    }
+  }
+  return "";
+}
+
 async function googleBooks(q) {
   if (!firebaseConfig.booksApiKey) return [];
   const r = await fetch("https://www.googleapis.com/books/v1/volumes?maxResults=8&printType=books&langRestrict=de&key=" + firebaseConfig.booksApiKey + "&q=" + encodeURIComponent(q));

@@ -1,9 +1,9 @@
 import { db, doc, collection, onSnapshot, setDoc, updateDoc, deleteDoc } from "./firebase.js";
 import { esc, cover, stars, avg, readLabel, normalizeMonth, icon } from "./util.js";
-import { fileToCover } from "./cover.js";
+import { fileToCover, fetchSummary } from "./cover.js";
 
 export function buch(el, ctx, id) {
-  let book = null, ratings = {}, newCover = "";
+  let book = null, ratings = {}, newCover = "", triedSummary = false;
   el.innerHTML = `<p style="margin-top:1rem"><a href="#/bibliothek">← Bibliothek</a></p>
     <div id="head"></div>
     <form class="card" id="edit" hidden>
@@ -11,6 +11,7 @@ export function buch(el, ctx, id) {
       <label>Titel<input name="title" required></label>
       <label>Autor:in<input name="author"></label>
       <label>Gelesen im (z. B. Oktober 2025)<input name="month"></label>
+      <label>Kurzbeschreibung<textarea name="summary" rows="4"></textarea></label>
       <label>Cover ändern<input type="file" accept="image/*" name="file"></label>
       <div class="row wrap"><button>Speichern</button><button type="button" class="ghost" data-x>Abbrechen</button></div>
       <p><button type="button" class="link" id="delBook">${icon("trash")} Buch löschen</button></p>
@@ -41,6 +42,7 @@ export function buch(el, ctx, id) {
     $head.innerHTML = `<section class="card hl row rel"><div>${cover(book, "xl")}</div>
       <div class="grow"><h1 style="font-size:1.45rem;margin:0 0 .3rem;padding-right:2.4rem">${esc(book.title)}</h1><p>${esc(book.author)}</p>
       <p class="mute">${readLabel(book) ? "gelesen im " + esc(readLabel(book)) : "ohne Lesedatum"}</p><p>Ø ${stars(avg(all))}</p></div>
+      ${book.summary ? `<p class="sum">${esc(book.summary)}</p>` : ""}
       <button class="icon-btn edit-btn" data-a="editBook" aria-label="Buch bearbeiten">${icon("pencil")}</button></section>`;
     const rated = Object.entries(ctx.members()).filter(([uid]) => ratings[uid]);
     $r.innerHTML = (rated.length ? rated.map(([uid, m]) => {
@@ -55,7 +57,7 @@ export function buch(el, ctx, id) {
   const actions = {
     editBook() {
       const fe = $edit.elements;
-      fe.title.value = book.title; fe.author.value = book.author || ""; fe.month.value = readLabel(book); fe.file.value = ""; newCover = "";
+      fe.title.value = book.title; fe.author.value = book.author || ""; fe.month.value = readLabel(book); fe.summary.value = book.summary || ""; fe.file.value = ""; newCover = "";
       $edit.querySelector(".msg").textContent = "";
       reveal($edit);
     },
@@ -84,7 +86,7 @@ export function buch(el, ctx, id) {
 
   $edit.onsubmit = async (e) => {
     e.preventDefault();
-    const fe = $edit.elements, data = { title: fe.title.value.trim(), author: fe.author.value.trim(), readInMonth: normalizeMonth(fe.month.value) };
+    const fe = $edit.elements, data = { title: fe.title.value.trim(), author: fe.author.value.trim(), readInMonth: normalizeMonth(fe.month.value), summary: fe.summary.value.trim() };
     if (newCover) data.coverUrl = newCover;
     try { await updateDoc(doc(db, "books", id), data); $edit.hidden = true; }
     catch { $edit.querySelector(".msg").textContent = "Speichern hat nicht geklappt. Bist du online?"; }
@@ -113,6 +115,11 @@ export function buch(el, ctx, id) {
       book = s.data() || null;
       if (!book) $head.innerHTML = `<section class="card empty"><p><b>Buch nicht gefunden.</b></p></section>`;
       render();
+      // Read books without a summary get one from Google Books once per visit (an edited or emptied summary is never overwritten).
+      if (book && book.status === "gelesen" && book.summary === undefined && !triedSummary) {
+        triedSummary = true;
+        fetchSummary(book.title, book.author).then((t) => t && updateDoc(doc(db, "books", id), { summary: t })).catch(() => {});
+      }
     }),
     onSnapshot(collection(db, "books", id, "ratings"), (s) => { ratings = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); render(); }),
   ];
