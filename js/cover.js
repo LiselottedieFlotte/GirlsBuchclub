@@ -16,8 +16,9 @@ function shorten(t) {
 }
 const norm = (x) => (x || "").toLowerCase().replace(/[^a-z0-9äöüß]/g, "");
 
-// Primary source: catalogue of the German National Library (SRU, no key, German titles). Gives page count, ISBN and the
-// publisher blurb ("Inhaltstext"). Throws if the service is unreachable; returns {} if the book is not found.
+// Page count and ISBN from the catalogue of the German National Library (SRU, no key, German titles). Its publisher blurbs
+// are not readable from a browser (no CORS), so the summary comes from Google Books. Throws if the service is unreachable;
+// returns {} if the book is not found.
 const MARC = "http://www.loc.gov/MARC21/slim";
 async function dnb(title, author) {
   const t = title.split(/:| - /)[0].replace(/^(der|die|das|ein|eine|the)\s+/i, "").replace(/"/g, "").trim();
@@ -33,18 +34,11 @@ async function dnb(title, author) {
     if (!f245 || !norm(sub(f245, "a")).includes(norm(t)) && !norm(t).includes(norm(sub(f245, "a")))) continue;
     out.pages ||= Number((sub(field(rec, "300")[0] || rec, "a").match(/(\d+)\s*(?:Seiten|S\.)/) || [])[1]) || 0;
     out.isbn ||= sub(field(rec, "020")[0] || rec, "a");
-    out.blurb ||= field(rec, "856").filter((d) => sub(d, "3") === "Inhaltstext").map((d) => sub(d, "u"))[0] || "";
-  }
-  if (out.blurb) {
-    try {
-      const b = await fetch(out.blurb);
-      if (b.ok) out.summary = shorten(plain(await b.text()).replace(/\s*Quelle\/Source:.*$/i, ""));
-    } catch { /* blurb is optional */ }
   }
   return out;
 }
 
-// Fallback for the summary: Google Books (needs the key). Returns "" if nothing trustworthy is found.
+// Summary from Google Books (needs the key). Returns "" if nothing trustworthy is found.
 async function googleSummary(title, author) {
   if (!firebaseConfig.booksApiKey) return "";
   const want = norm(title);
@@ -63,7 +57,7 @@ async function googleSummary(title, author) {
 export async function fetchInfo(title, author = "") {
   let info = {}, reached = false;
   try { info = await dnb(title, author); reached = true; } catch { /* service down or blocked */ }
-  if (!info.summary) info.summary = await googleSummary(title, author).catch(() => "");
+  info.summary = await googleSummary(title, author).catch(() => "");
   return { ...info, reached };
 }
 
