@@ -4,6 +4,8 @@ const out = [];
 const tests = {
   sru: "https://services.dnb.de/sru/dnb?version=1.1&operation=searchRetrieve&maximumRecords=1&recordSchema=MARC21-xml&query=tit%3D%22Normale%20Menschen%22%20and%20per%3DRooney",
   blurb: "https://services.dnb.de/plus/idn/123076318X/blurb/",
+  dnbinfo: "https://d-nb.info/123076318X/04",
+  dnbinfo2: "https://d-nb.info/123076318X/04/text",
   cover: "https://covers.openlibrary.org/b/isbn/9783442771509-M.jpg?default=false",
 };
 Promise.all(Object.entries(tests).map(([k, u]) => fetch(u).then(async (r) => out.push(k + ": OK " + r.status + " " + (await r.text()).length + " chars")).catch((e) => out.push(k + ": BLOCKED " + e.message)))).then(() => { document.getElementById("o").textContent = out.sort().join("\n"); });
