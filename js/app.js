@@ -11,6 +11,15 @@ import { ich } from "./ich.js";
 
 const $view = document.getElementById("view"), $nav = document.querySelector("nav"), $out = document.getElementById("logout");
 const routes = { start, lostopf, bibliothek, buch, ich };
+// Covers come from third-party servers (Google Books, Open Library/archive.org) that fail now and then: retry once, then show the placeholder.
+document.addEventListener("error", (e) => {
+  const img = e.target;
+  if (!(img instanceof HTMLImageElement) || !img.classList.contains("cover")) return;
+  if (img.dataset.retry) return img.replaceWith(Object.assign(document.createElement("div"), { className: img.className.replace("cover", "cover ph"), textContent: "📖", ariaHidden: "true" }));
+  img.dataset.retry = "1";
+  const u = img.src;
+  setTimeout(() => (img.src = u + (u.includes("?") ? "&" : "?") + "r=" + Date.now()), 1500);
+}, true);
 const NAV_ICONS = { start: "home", lostopf: "dice", bibliothek: "books", ich: "user" };
 let ctx = null, cleanup = null;
 
