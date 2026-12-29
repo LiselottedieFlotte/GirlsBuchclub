@@ -1,6 +1,7 @@
-import { db, doc, setDoc, onSnapshot, collection, query, where } from "./firebase.js";
+import { db, doc, setDoc, updateDoc, onSnapshot, collection, query, where } from "./firebase.js";
 import { esc, cover, dot, download, icon } from "./util.js";
 import { ics, googleUrl } from "./ics.js";
+import { fillInfo } from "./cover.js";
 
 const day = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
 const soon = (d) => {
@@ -9,7 +10,7 @@ const soon = (d) => {
 };
 
 export function start(el, ctx) {
-  let meeting = null, current = null, editing = false;
+  let meeting = null, current = null, editing = false, people = [];
 
   const draw = () => {
     const past = meeting && new Date(meeting.date) < new Date();
@@ -18,9 +19,27 @@ export function start(el, ctx) {
       ${editing ? form() : meetingCard(past)}
       <h2>Unser aktuelles Buch</h2>
       ${current
-        ? `<section class="card hl row"><div>${cover(current, "xl")}</div><div class="grow"><span class="tag">Aktuelles Buch</span><h3>${esc(current.title)}</h3><p>${esc(current.author)}</p><p class="mute">vorgeschlagen von ${dot(ctx.who(current.proposedBy))}</p></div></section>`
+        ? `<section class="card hl row"><div>${cover(current, "xl")}</div><div class="grow"><span class="tag">Aktuelles Buch</span><h3>${esc(current.title)}</h3><p>${esc(current.author)}</p><p class="mute">vorgeschlagen von ${dot(ctx.who(current.proposedBy))}</p></div></section>${race()}`
         : `<section class="card empty"><img src="assets/logo-mark.png" alt=""><p><b>Noch kein Buch gezogen.</b></p><a class="btn" href="#/lostopf">${icon("dice")} Zum Lostopf</a></section>`}`;
     wire();
+  };
+
+  // Reading race: everyone's current page in the current book, furthest on top. Progress is stored on the member document
+  // as {bookId, page}, so it resets by itself when a new book is drawn.
+  const race = () => {
+    const total = current.pages || 0;
+    const rows = people.map((p) => ({ ...p, page: p.progress?.bookId === current.id ? p.progress.page || 0 : 0 }))
+      .sort((a, b) => b.page - a.page || a.name.localeCompare(b.name, "de"));
+    const mine = rows.find((p) => p.uid === ctx.me.uid)?.page || 0;
+    return `<section class="card"><h3>Lesefortschritt</h3>
+      ${total ? "" : `<p class="mute">Die Seitenzahl fehlt noch. <a href="#/buch/${current.id}">Im Buch ergänzen</a></p>`}
+      <ol class="race">${rows.map((p, i) => {
+        const f = total ? Math.min(1, p.page / total) : 0;
+        return `<li class="lane ${p.uid === ctx.me.uid ? "me" : ""}"><div class="who"><b>${esc(p.name)}</b>${i === 0 && p.page > 0 ? ` <span class="tag">vorn</span>` : ""}<span class="mute">Seite ${p.page}${total ? ` von ${total} · ${Math.round(f * 100)} %` : ""}</span></div>
+          <div class="track" style="--pn:${f}"><span class="fill"></span><span class="runner">♥</span></div></li>`;
+      }).join("")}</ol>
+      <form class="row wrap" data-prog><label>Ich bin auf Seite<input type="number" name="page" min="0" max="${total || 5000}" step="1" inputmode="numeric" required value="${mine}"></label><button>Speichern</button></form>
+      <p class="msg" role="status"></p></section>`;
   };
 
   const meetingCard = (past) => {
@@ -51,7 +70,14 @@ export function start(el, ctx) {
     el.querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => { editing = true; draw(); }));
     el.querySelector("[data-cancel]")?.addEventListener("click", () => { editing = false; draw(); });
     el.querySelector("[data-ics]")?.addEventListener("click", () => download("buchclub-treffen.ics", "text/calendar", ics(meeting)));
-    const f = el.querySelector("form");
+    const pf = el.querySelector("form[data-prog]");
+    if (pf) pf.onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        await updateDoc(doc(db, "members", ctx.me.uid), { progress: { bookId: current.id, page: Math.floor(Number(pf.elements.page.value)) } });
+      } catch { pf.parentElement.querySelector(".msg").textContent = "Speichern hat nicht geklappt. Bist du online?"; }
+    };
+    const f = el.querySelector("form:not([data-prog])");
     if (f) f.onsubmit = async (e) => {
       e.preventDefault();
       const fe = f.elements;
@@ -65,7 +91,9 @@ export function start(el, ctx) {
 
   const subs = [
     onSnapshot(doc(db, "meeting", "next"), (s) => { meeting = s.data() || null; if (!editing) draw(); }),
-    onSnapshot(query(collection(db, "books"), where("status", "==", "naechstes")), (s) => { current = s.docs[0] ? { id: s.docs[0].id, ...s.docs[0].data() } : null; if (!editing) draw(); }),
+    onSnapshot(query(collection(db, "books"), where("status", "==", "naechstes")), (s) => { current = s.docs[0] ? { id: s.docs[0].id, ...s.docs[0].data() } : null; if (current) fillInfo(current.id, current).catch(() => {}); if (!editing) draw(); }),
+    // someone else's update must not reset the page I am typing
+    onSnapshot(collection(db, "members"), (s) => { people = s.docs.map((d) => ({ uid: d.id, name: d.data().name || "?", progress: d.data().progress })); if (!editing && document.activeElement?.name !== "page") draw(); }),
   ];
   draw();
   return () => subs.forEach((u) => u());

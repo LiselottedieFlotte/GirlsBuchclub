@@ -20,4 +20,4 @@ Private web app for a 3-person book club (Alicia, Theresa, Lisa): next meeting +
 - End every answer with 1–2 lines: what was skipped/unchecked and what risks remain.
 
 ## Data model
-`members/{uid}` · `books/{id}` (status: pool | archiv | naechstes | gelesen) · `books/{id}/ratings/{uid}` · `meeting/next` · `meta/lastDraw`
+`members/{uid}` (name, progress {bookId, page} = reading race) · `books/{id}` (status: pool | archiv | naechstes | gelesen) · `books/{id}/ratings/{uid}` · `meeting/next` · `meta/lastDraw`

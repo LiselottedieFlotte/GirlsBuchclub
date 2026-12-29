@@ -36,7 +36,7 @@ export function lostopf(el, ctx) {
   let spinner; // running draw animation
   let archOpen = false; // keeps the archive folded/unfolded across live updates
   el.innerHTML = `<h1><em>Lostopf</em></h1><div id="top"></div>
-    <details class="add"><summary>${icon("plus")} Vorschlag einreichen</summary><div id="form"></div></details>
+    <details class="add"><summary>${icon("plus")} Vorschlag einreichen</summary><div id="form"></div><button type="button" class="ghost" id="closeform">Schließen</button></details>
     <div id="list"></div>`;
   const $top = el.querySelector("#top"), $list = el.querySelector("#list");
   const byId = (id) => books.find((b) => b.id === id);
@@ -53,6 +53,7 @@ export function lostopf(el, ctx) {
     ctx, status: "pool",
     blocked: () => poolOf().filter((b) => b.proposedBy === ctx.me.uid).length >= MAX_PER_PERSON ? `Du hast schon ${MAX_PER_PERSON} Vorschläge im Topf.` : "",
   });
+  el.querySelector("#closeform").onclick = () => (el.querySelector("details.add").open = false);
 
   function render() {
     const pool = poolOf(), win = books.find((b) => b.status === "naechstes");
