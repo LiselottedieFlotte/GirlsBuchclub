@@ -1,6 +1,6 @@
 // Personal area: my wish list (private) and my ratings.
-import { db, collection, collectionGroup, doc, query, where, onSnapshot, writeBatch, deleteDoc } from "./firebase.js";
-import { esc, cover, stars, icon, readLabel } from "./util.js";
+import { db, collection, collectionGroup, doc, query, where, onSnapshot, writeBatch, deleteDoc, getDocs } from "./firebase.js";
+import { esc, cover, stars, icon, readLabel, download } from "./util.js";
 import { bookForm } from "./bookform.js";
 import { MAX_PER_PERSON } from "./lostopf.js";
 
@@ -11,7 +11,8 @@ export function ich(el, ctx) {
     <h2>Meine Merkliste</h2>
     <details class="add"><summary>${icon("plus")} Buch merken</summary><div id="form"></div></details>
     <div id="wish"></div>
-    <details class="more" id="rated" style="margin-top:1.5rem"><summary></summary><div id="ratings"></div></details>`;
+    <details class="more" id="rated" style="margin-top:1.5rem"><summary></summary><div id="ratings"></div></details>
+    <p style="margin-top:2rem"><button class="link" id="backup">Backup herunterladen</button></p>`;
   const $wish = el.querySelector("#wish"), $rated = el.querySelector("#rated"), $ratings = el.querySelector("#ratings");
   bookForm(el.querySelector("#form"), { ctx, path: wishPath });
   $rated.ontoggle = () => (ratingsOpen = $rated.open);
@@ -49,6 +50,16 @@ export function ich(el, ctx) {
     const t = e.target.closest("[data-a]");
     if (t) actions[t.dataset.a](t.dataset.id).catch(() => alert("Das hat nicht geklappt. Bist du online?"));
   });
+
+  el.querySelector("#backup").onclick = async () => {
+    try {
+      const [b, r] = await Promise.all([getDocs(collection(db, "books")), getDocs(collectionGroup(db, "ratings"))]);
+      download(`buchclub-backup-${new Date().toISOString().slice(0, 10)}.json`, "application/json", JSON.stringify({
+        books: b.docs.map((d) => ({ id: d.id, ...d.data() })),
+        ratings: r.docs.map((d) => ({ bookId: d.ref.parent.parent.id, uid: d.id, ...d.data() })),
+      }, null, 2));
+    } catch { alert("Das hat nicht geklappt. Bist du online?"); }
+  };
 
   const subs = [
     onSnapshot(collection(db, ...wishPath), (s) => { wish = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); render(); }),

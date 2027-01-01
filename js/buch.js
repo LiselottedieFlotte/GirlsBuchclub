@@ -41,8 +41,8 @@ export function buch(el, ctx, id) {
     if (!book) return;
     const all = Object.values(ratings).map((r) => r.stars);
     $head.innerHTML = `<section class="card hl row rel"><div>${cover(book, "xl")}</div>
-      <div class="grow"><h1 style="font-size:1.45rem;margin:0 0 .3rem;padding-right:2.4rem">${esc(book.title)}</h1><p>${esc(book.author)}</p>
-      <p class="mute">${readLabel(book) ? "gelesen im " + esc(readLabel(book)) : "ohne Lesedatum"}</p>${book.pages ? `<p class="mute">${book.pages} Seiten</p>` : ""}<p>Ø ${stars(avg(all))}</p></div>
+      <div class="grow"><h1 class="btitle">${esc(book.title)}</h1><p>${esc(book.author)}</p>
+      <p class="mute">${readLabel(book) ? "gelesen im " + esc(readLabel(book)) : "ohne Lesedatum"}${book.pages ? `, ${book.pages} Seiten` : ""}</p><p>Ø ${stars(avg(all))}</p></div>
       ${book.summary ? `<p class="sum">${esc(book.summary)}</p>` : ""}
       <button class="icon-btn edit-btn" data-a="editBook" aria-label="Buch bearbeiten">${icon("pencil")}</button></section>`;
     const rated = Object.entries(ctx.members()).filter(([uid]) => ratings[uid]);
@@ -50,7 +50,7 @@ export function buch(el, ctx, id) {
       const r = ratings[uid];
       const tools = uid !== ctx.me.uid ? ""
         : `<button class="x" data-a="editRating" aria-label="Bewertung bearbeiten">${icon("pencil")}</button><button class="x" data-a="delRating" aria-label="Bewertung löschen">${icon("trash")}</button>`;
-      return `<div class="card"><div class="row wrap"><b class="grow" style="min-width:4.5rem">${esc(m.name)}</b><span class="nowrap">${stars(r.stars)}</span>${tools ? `<span class="nowrap" style="margin-left:auto">${tools}</span>` : ""}</div>${r.text ? `<p>${esc(r.text)}</p>` : ""}</div>`;
+      return `<div class="card"><div class="row rate"><b class="grow">${esc(m.name)}</b><span class="nowrap">${stars(r.stars)}</span>${tools ? `<span class="nowrap tools">${tools}</span>` : ""}</div>${r.text ? `<p>${esc(r.text)}</p>` : ""}</div>`;
     }).join("") : `<p class="mute">Noch keine Bewertungen.</p>`)
       + (ratings[ctx.me.uid] ? "" : `<p><button class="ghost" data-a="editRating">${icon("plus")} Bewertung abgeben</button></p>`);
   }

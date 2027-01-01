@@ -9,6 +9,7 @@ const ICONS = {
   pin: '<path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
   undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
   pencil: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
   heart: '<path d="M12 21s-8-5.5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.5-8 11-8 11z"/>',
@@ -49,10 +50,11 @@ export const stars = (v, cls = "") =>
 
 export const avg = (arr) => (arr.length ? Math.round((arr.reduce((a, b) => a + b, 0) / arr.length) * 10) / 10 : null);
 
+export const noCover = (cls = "") => `<div class="cover ph ${cls}" aria-hidden="true">${icon("books")}</div>`;
 export const cover = (b, cls = "") =>
   b.coverUrl
     ? `<img class="cover ${cls}" src="${esc(b.coverUrl)}" alt="Cover von ${esc(b.title)}" loading="lazy">`
-    : `<div class="cover ph ${cls}" aria-hidden="true">📖</div>`;
+    : noCover(cls);
 
 export const dot = (m) => esc(m?.name || "?"); // just the name; no colored marker
 

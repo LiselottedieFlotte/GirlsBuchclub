@@ -26,7 +26,16 @@
     </nav>
     <button id="logout" class="icon-btn" aria-label="Abmelden" hidden></button>
   </header>
-  <main id="view"></main>
-  <script type="module" src="js/app.js"></script>
+  <main id="view"><div id="boot" class="boot" role="status"><img src="assets/logo-mark.png" alt=""><h1>Lädt …</h1></div></main>
+  <script>
+    // Plain script, so it still works when a module fails to load. #boot disappears as soon as the app renders anything.
+    function bootFailed() {
+      var b = document.getElementById("boot");
+      if (b) b.outerHTML = '<div class="boot"><img src="assets/logo-mark.png" alt="" style="animation:none"><h1>Die Seite konnte nicht starten</h1><p>Vermutlich ist die Verbindung abgebrochen. Lade die Seite neu. Deine Einträge gehen dabei nicht verloren.</p><button onclick="location.reload()">Neu laden</button></div>';
+    }
+    addEventListener("error", function (e) { if (e instanceof ErrorEvent) bootFailed(); });
+    setTimeout(bootFailed, 15000);
+  </script>
+  <script type="module" src="js/app.js" onerror="bootFailed()"></script>
 </body>
 </html>

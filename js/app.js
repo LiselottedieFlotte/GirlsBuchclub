@@ -2,7 +2,7 @@ import {
   auth, db, configured, onAuthStateChanged, signInWithEmailAndPassword, signOut,
   doc, getDoc, setDoc, collection, getDocs,
 } from "./firebase.js";
-import { esc, icon } from "./util.js";
+import { esc, icon, noCover } from "./util.js";
 import { start } from "./start.js";
 import { lostopf } from "./lostopf.js";
 import { bibliothek } from "./bibliothek.js";
@@ -15,7 +15,7 @@ const routes = { start, lostopf, bibliothek, buch, ich };
 document.addEventListener("error", (e) => {
   const img = e.target;
   if (!(img instanceof HTMLImageElement) || !img.classList.contains("cover")) return;
-  if (img.dataset.retry) return img.replaceWith(Object.assign(document.createElement("div"), { className: img.className.replace("cover", "cover ph"), textContent: "📖", ariaHidden: "true" }));
+  if (img.dataset.retry) return (img.outerHTML = noCover(img.className.replace("cover", "").trim()));
   img.dataset.retry = "1";
   const u = img.src;
   setTimeout(() => (img.src = u + (u.includes("?") ? "&" : "?") + "r=" + Date.now()), 1500);
