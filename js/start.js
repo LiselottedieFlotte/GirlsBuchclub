@@ -19,10 +19,10 @@ const ago = (t) => {
   return n <= 0 ? "heute" : n === 1 ? "gestern" : `vor ${n} Tagen`;
 };
 // Faces from the group chat picture, matched by member name; anybody else gets their initial.
-const FACES = ["alicia", "lisa", "theresa"];
+const FACES = { alicia: "alicia", lisa: "lisa", theresa: "theresa", esithesi: "theresa" };
 const face = (name) => {
-  const n = name.trim().toLowerCase().split(/\s/)[0];
-  return FACES.includes(n) ? `<img src="assets/face-${n}.jpg" alt="">` : esc(name.slice(0, 1).toUpperCase());
+  const f = FACES[name.trim().toLowerCase().split(/\s/)[0]];
+  return f ? `<img src="assets/face-${f}.jpg" alt="">` : esc(name.slice(0, 1).toUpperCase());
 };
 
 export function start(el, ctx) {
@@ -39,8 +39,7 @@ export function start(el, ctx) {
           <ol class="race"></ol>
           ${total ? "" : `<p class="mute">Die Seitenzahl fehlt noch. <a href="#/buch/${current.id}">Im Buch ergänzen</a></p>`}
           <div class="prog"><div class="row"><label class="grow" for="page">Ich bin auf Seite</label><b id="saved" role="status"></b></div>
-            <div class="steps"><button class="ghost" data-step="-10">−10</button><input type="number" id="page" name="page" min="0" max="${total || 5000}" step="1" inputmode="numeric"><button data-step="10">+10</button><button data-step="25">+25</button></div>
-            ${total ? `<button class="ghost" data-step="${total}">Fertig gelesen</button>` : ""}</div></section>`
+            <div class="steps"><input type="number" id="page" name="page" min="0" max="${total || 5000}" step="1" inputmode="numeric"><button data-step="25">+25</button>${total ? `<button class="ghost" data-step="${total}">Fertig gelesen</button>` : ""}</div></div></section>`
       : `<section class="card empty"><img src="assets/logo-mark.png" alt=""><p><b>Noch kein Buch gezogen.</b></p><a class="btn" href="#/lostopf">${icon("dice")} Zum Lostopf</a></section>`;
     if (!current) return;
     $book.querySelectorAll("[data-step]").forEach((b) => (b.onclick = () => setPage(myPage() + Number(b.dataset.step))));

@@ -11,7 +11,7 @@ export function bookForm(el, { ctx, status, path = null, withMonth = false, bloc
     <ul class="hits" style="list-style:none;padding:0"></ul>
     <label>Autor:in<input name="author"></label>
     ${withMonth ? `<label>Gelesen im (z. B. Oktober 2025)<input name="month" required></label>` : ""}
-    <label>Eigenes Cover (optional)<input type="file" accept="image/*" name="file"></label>
+    ${status === "pool" ? "" : `<label>Eigenes Cover (optional)<input type="file" accept="image/*" name="file"></label>`}
     <div class="pv"></div>
     <button>Hinzufügen</button>
     <p class="msg" role="status"></p>
@@ -38,7 +38,7 @@ export function bookForm(el, { ctx, status, path = null, withMonth = false, bloc
     } catch { msg.textContent = "Suche gerade nicht erreichbar – bitte von Hand eintragen."; }
   };
 
-  fe.file.onchange = async () => {
+  if (fe.file) fe.file.onchange = async () => {
     if (!fe.file.files[0]) return;
     try { coverUrl = await fileToCover(fe.file.files[0]); preview(); } catch { msg.textContent = "Das Bild konnte nicht gelesen werden."; }
   };

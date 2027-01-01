@@ -38,10 +38,11 @@ export function lostopf(el, ctx) {
   let spinner; // running draw animation
   let toast = null, toastTimer; // {at, text}: undo hint after my own draw
   let archOpen = false; // keeps the archive folded/unfolded across live updates
-  el.innerHTML = `<h1><em>Lostopf</em></h1><div id="top"></div>
-    <div class="bar"><details class="add"><summary>${icon("plus")} Vorschlag einreichen</summary><div id="form"></div><button type="button" class="ghost" id="closeform">Schließen</button></details><span id="undo"></span></div>
+  el.innerHTML = `<div class="titlebar tools"><h1><em>Lostopf</em></h1><button class="ghost" id="add" aria-expanded="false" aria-controls="addbox" aria-label="Vorschlag einreichen" title="Vorschlag einreichen">${icon("plus")}</button></div>
+    <div id="addbox" hidden><div id="form"></div><button type="button" class="ghost" id="closeform">Schließen</button></div>
+    <div id="top"></div>
     <div id="list"></div><div id="toast" role="status"></div>`;
-  const $top = el.querySelector("#top"), $list = el.querySelector("#list"), $undo = el.querySelector("#undo"), $toast = el.querySelector("#toast");
+  const $top = el.querySelector("#top"), $list = el.querySelector("#list"), $toast = el.querySelector("#toast");
   const byId = (id) => books.find((b) => b.id === id);
   const ref = (id) => doc(db, "books", id);
   const key = (b) => `${b.title}|${b.author || ""}`.trim().toLowerCase();
@@ -56,7 +57,12 @@ export function lostopf(el, ctx) {
     ctx, status: "pool",
     blocked: () => poolOf().filter((b) => b.proposedBy === ctx.me.uid).length >= MAX_PER_PERSON ? `Du hast schon ${MAX_PER_PERSON} Vorschläge im Topf.` : "",
   });
-  el.querySelector("#closeform").onclick = () => (el.querySelector("details.add").open = false);
+  const $box = el.querySelector("#addbox"), $add = el.querySelector("#add");
+  $add.onclick = el.querySelector("#closeform").onclick = () => {
+    $box.hidden = !$box.hidden;
+    $add.setAttribute("aria-expanded", !$box.hidden);
+    $add.innerHTML = icon($box.hidden ? "plus" : "close");
+  };
 
   function render() {
     const pool = poolOf(), win = books.find((b) => b.status === "naechstes");
@@ -71,7 +77,6 @@ export function lostopf(el, ctx) {
       (win ? "" : `<button class="draw" data-a="draw" ${pool.length < 2 ? "disabled" : ""}><span>${icon("dice")} Nächstes Buch ziehen</span><small>${pool.length} im Topf</small></button>`) +
       (win ? `<p class="mute">Die nächste Ziehung ist möglich, sobald dieses Buch gelesen ist.</p>`
         : pool.length < 2 ? `<p class="mute">Für eine Ziehung braucht es mindestens 2 Vorschläge.</p>` : "");
-    $undo.innerHTML = last ? `<button class="link" data-a="undo">Ziehung rückgängig</button>` : "";
     if (toast && last?.at !== toast.at) hideToast(); // already undone, or somebody else drew again
 
     const counts = Object.entries(ctx.members()).map(([uid, m]) => `<span class="chip">${dot(m)} ${pool.filter((b) => b.proposedBy === uid).length}/${MAX_PER_PERSON}</span>`).join("");
@@ -128,10 +133,6 @@ export function lostopf(el, ctx) {
       spinner = spin(pool, pick, () => setTimeout(showToast, 50, at, winnerId ? `Das neue Buch: ${rest[0].title}` : `Nicht geworden: ${pick.title}`));
       try { await done; } catch (e) { spinner.stop(); throw e; }
     },
-    async undo() {
-      if (!last || !confirm("Letzte Ziehung rückgängig machen?")) return;
-      await undoDraw();
-    },
     async read() {
       const win = books.find((b) => b.status === "naechstes");
       if (!win || !confirm(`„${win.title}“ als gelesen markieren?`)) return;
@@ -165,7 +166,7 @@ export function lostopf(el, ctx) {
     },
   };
   // Listen on the per-visit child nodes (not on the shared #view), so handlers never pile up across navigations.
-  for (const box of [$top, $undo, $list, $toast]) box.addEventListener("click", (e) => {
+  for (const box of [$top, $list, $toast]) box.addEventListener("click", (e) => {
     const t = e.target.closest("[data-a]");
     if (t) actions[t.dataset.a]?.(t.dataset.id).catch(() => alert("Das hat nicht geklappt. Bist du online?"));
   });
